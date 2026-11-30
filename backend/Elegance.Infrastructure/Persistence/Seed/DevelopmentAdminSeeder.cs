@@ -1,4 +1,5 @@
 using Elegance.Domain.Admin;
+using Elegance.Domain.Rbac;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,9 +36,20 @@ public static class DevelopmentAdminSeeder
             UpdatedAt = now,
         };
         admin.PasswordHash = new PasswordHasher<AdminUser>().HashPassword(admin, password);
-        admin.Roles.Add(new AdminRoleAssignment { Role = AdminRole.SuperAdmin });
 
         dbContext.AdminUsers.Add(admin);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var superAdminRoleId = await dbContext.Roles
+            .Where(r => r.Name == "SuperAdmin")
+            .Select(r => r.Id)
+            .FirstAsync(cancellationToken);
+        dbContext.AdminUserRoles.Add(new AdminUserRole
+        {
+            AdminUserId = admin.Id,
+            RoleId = superAdminRoleId,
+            AssignedAt = now,
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

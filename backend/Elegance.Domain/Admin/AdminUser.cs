@@ -1,3 +1,5 @@
+using Elegance.Domain.Rbac;
+
 namespace Elegance.Domain.Admin;
 
 public class AdminUser
@@ -11,5 +13,5 @@ public class AdminUser
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    public ICollection<AdminRoleAssignment> Roles { get; set; } = [];
+    public ICollection<AdminUserRole> UserRoles { get; set; } = [];
 }

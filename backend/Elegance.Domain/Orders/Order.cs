@@ -45,9 +45,20 @@ public class Order
     public decimal? CommissionPercentageSnapshot { get; set; }
     public decimal? CommissionEligibleAmount { get; set; }
 
-    // Subtotal + ShippingTotal + TaxTotal - PromoCodeDiscountAmount.
+    // Subtotal + ShippingTotal + TaxTotal - PromoCodeDiscountAmount - WalletCreditApplied.
     public decimal GrandTotal { get; set; }
     public required string Currency { get; set; }
+
+    // Wallet reward basis/amount frozen at placement (subtotal minus the promo discount, excluding
+    // shipping/tax - independent of any promo code's own commission-eligible basis, since a wallet
+    // reward applies to every registered-customer order, not just promo-restricted lines). Null
+    // for guest orders, or when the wallet was inactive/below the minimum at placement time.
+    public decimal? WalletRewardEligibleAmount { get; set; }
+    public decimal? WalletRewardAmountSnapshot { get; set; }
+
+    // Wallet credit the customer chose to redeem against this order, already subtracted into
+    // GrandTotal above - kept separately so order history/refunds can show and restore it.
+    public decimal WalletCreditApplied { get; set; }
 
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public string? Notes { get; set; }

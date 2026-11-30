@@ -21,22 +21,6 @@ public class AdminUserConfiguration : IEntityTypeConfiguration<AdminUser>
     }
 }
 
-public class AdminRoleAssignmentConfiguration : IEntityTypeConfiguration<AdminRoleAssignment>
-{
-    public void Configure(EntityTypeBuilder<AdminRoleAssignment> builder)
-    {
-        builder.ToTable("admin_role_assignments");
-        builder.HasKey(r => new { r.AdminUserId, r.Role });
-
-        builder.Property(r => r.Role).HasConversion<string>().HasMaxLength(30);
-
-        builder.HasOne(r => r.AdminUser)
-            .WithMany(u => u.Roles)
-            .HasForeignKey(r => r.AdminUserId)
-            .OnDelete(DeleteBehavior.Cascade);
-    }
-}
-
 public class AdminTwoFactorCredentialConfiguration : IEntityTypeConfiguration<AdminTwoFactorCredential>
 {
     public void Configure(EntityTypeBuilder<AdminTwoFactorCredential> builder)

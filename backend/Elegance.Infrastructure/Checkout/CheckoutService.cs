@@ -12,10 +12,12 @@ using Elegance.Domain.Marketing;
 using Elegance.Domain.Marketing.Enums;
 using Elegance.Domain.Orders;
 using Elegance.Domain.Orders.Enums;
+using Elegance.Domain.Wallet;
 using Elegance.Infrastructure.Auth;
 using Elegance.Infrastructure.Catalog;
 using Elegance.Infrastructure.Orders;
 using Elegance.Infrastructure.Persistence;
+using Elegance.Infrastructure.Wallet;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -80,6 +82,17 @@ public class CheckoutService(
         }
 
         var promoDiscount = evaluation?.DiscountAmount ?? 0;
+        decimal? walletBalance = null;
+        if (owner.CustomerId is { } summaryCustomerId)
+        {
+            walletBalance = await dbContext.CustomerWallets
+                .Where(w => w.CustomerId == summaryCustomerId)
+                .Select(w => (decimal?)w.AvailableBalance)
+                .FirstOrDefaultAsync(cancellationToken) ?? 0m;
+        }
+
+        var rewardPreview = lines.Count == 0 ? null : await PreviewWalletRewardAsync(subtotal, promoDiscount, cancellationToken);
+
         return new CheckoutSummaryDto
         {
             IsEmpty = lines.Count == 0,
@@ -92,7 +105,35 @@ public class CheckoutService(
             GrandTotal = Math.Max(0, totals.Grand - promoDiscount),
             Currency = _options.Currency,
             FreeShippingThreshold = _options.FreeShippingThreshold,
+            WalletBalance = walletBalance,
+            WalletRewardPreview = rewardPreview?.RewardAmount,
+            WalletRewardPercentage = rewardPreview?.RewardPercentage,
         };
+    }
+
+    // Read-only preview of what a cart would earn a registered customer - shown to guests too, to
+    // advertise the benefit of registering, without ever writing anything. Mirrors the real
+    // calculation PlaceOrderAsync applies at order placement (same eligible basis, same min/max
+    // caps), kept here as its own small method since the preview has no side effects to keep in
+    // lockstep with the authoritative one beyond the formula itself.
+    private async Task<(decimal? RewardAmount, decimal RewardPercentage)?> PreviewWalletRewardAsync(
+        decimal subtotal, decimal promoDiscountAmount, CancellationToken cancellationToken)
+    {
+        var settings = await WalletHelpers.GetSettingsAsync(dbContext, cancellationToken);
+        if (!settings.IsWalletActive)
+        {
+            return null;
+        }
+
+        var eligibleBasis = Math.Max(0, subtotal - promoDiscountAmount);
+        if (settings.MinimumEligiblePurchaseAmount is { } minimum && eligibleBasis < minimum)
+        {
+            return (null, settings.RewardPercentage);
+        }
+
+        var rawReward = Math.Round(eligibleBasis * settings.RewardPercentage / 100m, 2, MidpointRounding.AwayFromZero);
+        var cappedReward = settings.MaximumRewardPerOrder is { } maxReward ? Math.Min(rawReward, maxReward) : rawReward;
+        return (cappedReward > 0 ? cappedReward : null, settings.RewardPercentage);
     }
 
     public async Task<CheckoutSummaryDto> ApplyPromoCodeAsync(ListOwner owner, ApplyPromoCodeRequest request, CancellationToken cancellationToken = default)
@@ -174,6 +215,61 @@ public class CheckoutService(
         var promoDiscountAmount = promoEvaluation?.DiscountAmount ?? 0m;
         var grandTotal = Math.Max(0, totals.Grand - promoDiscountAmount);
 
+        // Wallet: guests never see or use a balance (no durable identity to own one - same
+        // constraint PromoCodeUsage.CustomerId already enforces for per-customer promo limits).
+        // Validated against the real stored balance here; a browser-supplied balance is never
+        // trusted, only the requested redemption amount.
+        CustomerWallet? wallet = null;
+        WalletSettings? walletSettings = null;
+        var walletRedemptionApplied = 0m;
+        decimal? walletRewardEligibleAmount = null;
+        decimal? walletRewardAmount = null;
+
+        if (customer is not null)
+        {
+            walletSettings = await WalletHelpers.GetSettingsAsync(dbContext, cancellationToken);
+
+            if (walletSettings.IsWalletActive)
+            {
+                wallet = await WalletHelpers.EnsureWalletAsync(dbContext, customer.Id, _options.Currency, cancellationToken);
+
+                if (request.WalletRedemptionAmount is { } requested && requested > 0)
+                {
+                    if (wallet.Status != WalletStatus.Active)
+                    {
+                        throw new ApplicationFailure(FailureKind.Validation, "Your wallet is currently unavailable.");
+                    }
+
+                    var maxByPercent = walletSettings.MaximumRedemptionPercentagePerOrder is { } pct
+                        ? Math.Round(grandTotal * pct / 100m, 2, MidpointRounding.AwayFromZero)
+                        : grandTotal;
+                    var maxAllowed = Math.Min(wallet.AvailableBalance, Math.Min(maxByPercent, grandTotal));
+                    if (requested > maxAllowed)
+                    {
+                        throw new ApplicationFailure(FailureKind.Validation, "The wallet amount requested exceeds what can be applied to this order.");
+                    }
+
+                    walletRedemptionApplied = requested;
+                    grandTotal -= walletRedemptionApplied;
+                }
+
+                // Independent of any promo code's own (possibly product-restricted)
+                // CommissionEligibleAmount - the reward applies to the whole order, not just the
+                // lines a promoter's code happens to cover.
+                var eligibleBasis = Math.Max(0, subtotal - promoDiscountAmount);
+                if (walletSettings.MinimumEligiblePurchaseAmount is not { } minimum || eligibleBasis >= minimum)
+                {
+                    var rawReward = Math.Round(eligibleBasis * walletSettings.RewardPercentage / 100m, 2, MidpointRounding.AwayFromZero);
+                    var cappedReward = walletSettings.MaximumRewardPerOrder is { } maxReward ? Math.Min(rawReward, maxReward) : rawReward;
+                    if (cappedReward > 0)
+                    {
+                        walletRewardEligibleAmount = eligibleBasis;
+                        walletRewardAmount = cappedReward;
+                    }
+                }
+            }
+        }
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         foreach (var line in lines)
@@ -203,6 +299,9 @@ public class CheckoutService(
             PromoCodeDiscountAmount = promoDiscountAmount,
             CommissionPercentageSnapshot = promoEvaluation?.CommissionPercentage,
             CommissionEligibleAmount = promoEvaluation?.CommissionEligibleAmount,
+            WalletRewardEligibleAmount = walletRewardEligibleAmount,
+            WalletRewardAmountSnapshot = walletRewardAmount,
+            WalletCreditApplied = walletRedemptionApplied,
             GrandTotal = grandTotal,
             Currency = _options.Currency,
             Status = OrderStatus.Pending,
@@ -255,6 +354,50 @@ public class CheckoutService(
         };
 
         dbContext.Orders.Add(order);
+
+        if (wallet is not null && walletRedemptionApplied > 0)
+        {
+            var before = wallet.AvailableBalance;
+            var after = before - walletRedemptionApplied;
+            wallet.AvailableBalance = after;
+            wallet.TotalRedeemed += walletRedemptionApplied;
+            wallet.Version++;
+            wallet.UpdatedAt = now;
+
+            dbContext.CustomerWalletTransactions.Add(new CustomerWalletTransaction
+            {
+                WalletId = wallet.Id,
+                CustomerId = customer!.Id,
+                TransactionReference = WalletHelpers.NewTransactionReference("RDM"),
+                TransactionType = WalletTransactionType.WalletRedemption,
+                Amount = walletRedemptionApplied,
+                BalanceBefore = before,
+                BalanceAfter = after,
+                RelatedOrder = order,
+                Description = "Wallet credit applied at checkout",
+                Status = WalletTransactionStatus.Completed,
+                CreatedAt = now,
+            });
+        }
+
+        if (wallet is not null && walletRewardAmount is { } rewardAmount)
+        {
+            dbContext.CustomerWalletTransactions.Add(new CustomerWalletTransaction
+            {
+                WalletId = wallet.Id,
+                CustomerId = customer!.Id,
+                TransactionReference = WalletHelpers.NewTransactionReference("RWD"),
+                TransactionType = WalletTransactionType.PurchaseRewardCredit,
+                Amount = rewardAmount,
+                BalanceBefore = wallet.AvailableBalance,
+                BalanceAfter = wallet.AvailableBalance,
+                RelatedOrder = order,
+                RewardPercentageSnapshot = walletSettings!.RewardPercentage,
+                Description = "Purchase reward - pending until delivery and the return window pass",
+                Status = WalletTransactionStatus.Pending,
+                CreatedAt = now,
+            });
+        }
 
         if (promoEvaluation is not null)
         {

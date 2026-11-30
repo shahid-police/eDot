@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import AccountMenuIcon from "@/components/headers/AccountMenuIcon";
 export default function Toolbar() {
   return (
     <div className="tf-toolbar-bottom">
@@ -43,6 +44,14 @@ export default function Toolbar() {
           </span>
           <span className="toolbar-label">Wishlist</span>
         </Link>
+      </div>
+      <div className="toolbar-item">
+        <AccountMenuIcon>
+          <span className="toolbar-icon">
+            <i className="icon icon-user" />
+          </span>
+          <span className="toolbar-label">Account</span>
+        </AccountMenuIcon>
       </div>
       <div className="toolbar-item">
         <Link href={`/shop-cart`}>

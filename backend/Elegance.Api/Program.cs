@@ -73,6 +73,7 @@ builder.Services.AddAuthorization(options =>
     options.AddAdminPolicies();
     options.AddVendorPolicies();
 });
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, PermissionModuleAuthorizationHandler>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApplicationFailureExceptionHandler>();

@@ -22,20 +22,6 @@ namespace Elegance.Infrastructure.Persistence.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("Elegance.Domain.Admin.AdminRoleAssignment", b =>
-                {
-                    b.Property<long>("AdminUserId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Role")
-                        .HasMaxLength(30)
-                        .HasColumnType("varchar(30)");
-
-                    b.HasKey("AdminUserId", "Role");
-
-                    b.ToTable("admin_role_assignments", (string)null);
-                });
-
             modelBuilder.Entity("Elegance.Domain.Admin.AdminTwoFactorCredential", b =>
                 {
                     b.Property<long>("AdminUserId")
@@ -1789,6 +1775,18 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<decimal>("WalletCreditApplied")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("WalletRewardAmountSnapshot")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("WalletRewardEligibleAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
@@ -1998,6 +1996,945 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("payments", (string)null);
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.AdminUserPermission", b =>
+                {
+                    b.Property<long>("AdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PermissionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("AssignedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("AdminUserId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("admin_user_permissions", (string)null);
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.AdminUserRole", b =>
+                {
+                    b.Property<long>("AdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("AssignedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AdminUserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("admin_user_roles", (string)null);
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.Permission", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("PermissionKey")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Module");
+
+                    b.HasIndex("PermissionKey")
+                        .IsUnique();
+
+                    b.ToTable("permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            DisplayName = "View admin users",
+                            Module = "Rbac",
+                            PermissionKey = "users.view"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            DisplayName = "Create admin users",
+                            Module = "Rbac",
+                            PermissionKey = "users.create"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            DisplayName = "Update admin users",
+                            Module = "Rbac",
+                            PermissionKey = "users.update"
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            DisplayName = "Suspend/activate admin users",
+                            Module = "Rbac",
+                            PermissionKey = "users.suspend"
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            DisplayName = "View roles",
+                            Module = "Rbac",
+                            PermissionKey = "roles.view"
+                        },
+                        new
+                        {
+                            Id = 6L,
+                            DisplayName = "Create roles",
+                            Module = "Rbac",
+                            PermissionKey = "roles.create"
+                        },
+                        new
+                        {
+                            Id = 7L,
+                            DisplayName = "Update roles",
+                            Module = "Rbac",
+                            PermissionKey = "roles.update"
+                        },
+                        new
+                        {
+                            Id = 8L,
+                            DisplayName = "Assign roles to admin users",
+                            Module = "Rbac",
+                            PermissionKey = "roles.assign"
+                        },
+                        new
+                        {
+                            Id = 9L,
+                            DisplayName = "Assign permissions to roles",
+                            Module = "Rbac",
+                            PermissionKey = "permissions.manage"
+                        },
+                        new
+                        {
+                            Id = 10L,
+                            DisplayName = "View products",
+                            Module = "Catalog",
+                            PermissionKey = "products.view"
+                        },
+                        new
+                        {
+                            Id = 11L,
+                            DisplayName = "Create products",
+                            Module = "Catalog",
+                            PermissionKey = "products.create"
+                        },
+                        new
+                        {
+                            Id = 12L,
+                            DisplayName = "Update products",
+                            Module = "Catalog",
+                            PermissionKey = "products.update"
+                        },
+                        new
+                        {
+                            Id = 13L,
+                            DisplayName = "Approve vendor product submissions",
+                            Module = "Catalog",
+                            PermissionKey = "products.approve"
+                        },
+                        new
+                        {
+                            Id = 14L,
+                            DisplayName = "Publish vendor images to products",
+                            Module = "Catalog",
+                            PermissionKey = "products.publish"
+                        },
+                        new
+                        {
+                            Id = 15L,
+                            DisplayName = "Delete products",
+                            Module = "Catalog",
+                            PermissionKey = "products.delete"
+                        },
+                        new
+                        {
+                            Id = 16L,
+                            DisplayName = "Restore deleted products",
+                            Module = "Catalog",
+                            PermissionKey = "products.restore"
+                        },
+                        new
+                        {
+                            Id = 17L,
+                            DisplayName = "View vendors",
+                            Module = "Vendors",
+                            PermissionKey = "vendors.view"
+                        },
+                        new
+                        {
+                            Id = 18L,
+                            DisplayName = "Create vendors",
+                            Module = "Vendors",
+                            PermissionKey = "vendors.create"
+                        },
+                        new
+                        {
+                            Id = 19L,
+                            DisplayName = "Update vendors",
+                            Module = "Vendors",
+                            PermissionKey = "vendors.update"
+                        },
+                        new
+                        {
+                            Id = 20L,
+                            DisplayName = "View orders",
+                            Module = "Orders",
+                            PermissionKey = "orders.view"
+                        },
+                        new
+                        {
+                            Id = 21L,
+                            DisplayName = "Manage orders",
+                            Module = "Orders",
+                            PermissionKey = "orders.manage"
+                        },
+                        new
+                        {
+                            Id = 22L,
+                            DisplayName = "View inventory",
+                            Module = "Inventory",
+                            PermissionKey = "inventory.view"
+                        },
+                        new
+                        {
+                            Id = 23L,
+                            DisplayName = "Manage inventory",
+                            Module = "Inventory",
+                            PermissionKey = "inventory.manage"
+                        },
+                        new
+                        {
+                            Id = 24L,
+                            DisplayName = "View customers",
+                            Module = "Customers",
+                            PermissionKey = "customers.view"
+                        },
+                        new
+                        {
+                            Id = 25L,
+                            DisplayName = "Manage customers",
+                            Module = "Customers",
+                            PermissionKey = "customers.manage"
+                        },
+                        new
+                        {
+                            Id = 26L,
+                            DisplayName = "View promoters",
+                            Module = "Marketing",
+                            PermissionKey = "promoters.view"
+                        },
+                        new
+                        {
+                            Id = 27L,
+                            DisplayName = "Create promoters",
+                            Module = "Marketing",
+                            PermissionKey = "promoters.create"
+                        },
+                        new
+                        {
+                            Id = 28L,
+                            DisplayName = "Update promoters",
+                            Module = "Marketing",
+                            PermissionKey = "promoters.update"
+                        },
+                        new
+                        {
+                            Id = 29L,
+                            DisplayName = "View promoter referred sales",
+                            Module = "Marketing",
+                            PermissionKey = "promoter.sales.view"
+                        },
+                        new
+                        {
+                            Id = 30L,
+                            DisplayName = "View promoter commissions",
+                            Module = "Marketing",
+                            PermissionKey = "promoter.commissions.view"
+                        },
+                        new
+                        {
+                            Id = 31L,
+                            DisplayName = "Approve/reverse promoter commissions",
+                            Module = "Marketing",
+                            PermissionKey = "promoter.commissions.approve"
+                        },
+                        new
+                        {
+                            Id = 32L,
+                            DisplayName = "View audit logs",
+                            Module = "Audit",
+                            PermissionKey = "audit.view"
+                        },
+                        new
+                        {
+                            Id = 33L,
+                            DisplayName = "View customer wallets",
+                            Module = "Wallet",
+                            PermissionKey = "wallet.view"
+                        },
+                        new
+                        {
+                            Id = 34L,
+                            DisplayName = "Configure wallet/loyalty settings",
+                            Module = "Wallet",
+                            PermissionKey = "wallet.configure"
+                        },
+                        new
+                        {
+                            Id = 35L,
+                            DisplayName = "Manually adjust a customer wallet",
+                            Module = "Wallet",
+                            PermissionKey = "wallet.adjust"
+                        },
+                        new
+                        {
+                            Id = 36L,
+                            DisplayName = "Allow wallet redemption at checkout",
+                            Module = "Wallet",
+                            PermissionKey = "wallet.redeem"
+                        },
+                        new
+                        {
+                            Id = 37L,
+                            DisplayName = "View reports",
+                            Module = "Reports",
+                            PermissionKey = "reports.view"
+                        },
+                        new
+                        {
+                            Id = 38L,
+                            DisplayName = "View analytics",
+                            Module = "Reports",
+                            PermissionKey = "analytics.view"
+                        },
+                        new
+                        {
+                            Id = 39L,
+                            DisplayName = "Manage application settings",
+                            Module = "Settings",
+                            PermissionKey = "settings.manage"
+                        });
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.Role", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsSystemRole")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Full system authority.",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "SuperAdmin",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Full operational authority (cannot grant/revoke SuperAdmin).",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "Admin",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manages products and vendors.",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "CatalogManager",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manages orders and customers.",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "OrderManager",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Manages inventory.",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "InventoryManager",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 6L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Reserved for No-Shop content management.",
+                            IsActive = true,
+                            IsSystemRole = true,
+                            Name = "ContentManager",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.RolePermission", b =>
+                {
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PermissionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("role_permissions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 1L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 2L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 3L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 4L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 5L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 6L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 7L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 8L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 9L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 10L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 11L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 12L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 13L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 14L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 15L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 16L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 17L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 18L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 19L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 20L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 21L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 22L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 23L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 24L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 25L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 26L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 27L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 28L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 29L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 30L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 31L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 32L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 33L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 34L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 35L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 36L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 37L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 38L
+                        },
+                        new
+                        {
+                            RoleId = 1L,
+                            PermissionId = 39L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 1L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 2L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 3L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 4L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 5L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 6L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 7L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 8L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 9L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 10L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 11L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 12L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 13L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 14L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 15L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 16L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 17L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 18L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 19L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 20L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 21L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 22L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 23L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 24L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 25L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 26L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 27L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 28L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 29L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 30L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 31L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 32L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 33L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 34L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 35L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 36L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 37L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 38L
+                        },
+                        new
+                        {
+                            RoleId = 2L,
+                            PermissionId = 39L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 10L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 11L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 12L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 13L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 14L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 15L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 16L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 17L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 18L
+                        },
+                        new
+                        {
+                            RoleId = 3L,
+                            PermissionId = 19L
+                        },
+                        new
+                        {
+                            RoleId = 4L,
+                            PermissionId = 20L
+                        },
+                        new
+                        {
+                            RoleId = 4L,
+                            PermissionId = 21L
+                        },
+                        new
+                        {
+                            RoleId = 4L,
+                            PermissionId = 24L
+                        },
+                        new
+                        {
+                            RoleId = 4L,
+                            PermissionId = 25L
+                        },
+                        new
+                        {
+                            RoleId = 5L,
+                            PermissionId = 22L
+                        },
+                        new
+                        {
+                            RoleId = 5L,
+                            PermissionId = 23L
+                        });
                 });
 
             modelBuilder.Entity("Elegance.Domain.Vendors.Vendor", b =>
@@ -2300,6 +3237,196 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.ToTable("vendor_two_factor_credentials", (string)null);
                 });
 
+            modelBuilder.Entity("Elegance.Domain.Wallet.CustomerWallet", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AvailableBalance")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("ReservedBalance")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<decimal>("TotalCredited")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("TotalRedeemed")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("customer_wallets", (string)null);
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Wallet.CustomerWalletTransaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("BalanceBefore")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<long?>("RelatedOrderId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ReversalOfTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("RewardPercentageSnapshot")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("TransactionReference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<long>("WalletId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("RelatedOrderId");
+
+                    b.HasIndex("TransactionReference")
+                        .IsUnique();
+
+                    b.HasIndex("WalletId");
+
+                    b.ToTable("customer_wallet_transactions", (string)null);
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Wallet.WalletSettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("IsWalletActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal?>("MaximumRedemptionPercentagePerOrder")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("MaximumRewardPerOrder")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("MinimumEligiblePurchaseAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("ReturnWindowDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RewardPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("RewardTriggerStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedByAdminUserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("wallet_settings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            IsWalletActive = true,
+                            ReturnWindowDays = 7,
+                            RewardPercentage = 5.00m,
+                            RewardTriggerStatus = "Delivered",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("Elegance.Domain.Wishlists.Wishlist", b =>
                 {
                     b.Property<long>("Id")
@@ -2362,17 +3489,6 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("wishlist_items", (string)null);
-                });
-
-            modelBuilder.Entity("Elegance.Domain.Admin.AdminRoleAssignment", b =>
-                {
-                    b.HasOne("Elegance.Domain.Admin.AdminUser", "AdminUser")
-                        .WithMany("Roles")
-                        .HasForeignKey("AdminUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("AdminUser");
                 });
 
             modelBuilder.Entity("Elegance.Domain.Admin.AdminTwoFactorCredential", b =>
@@ -2893,6 +4009,63 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("Elegance.Domain.Rbac.AdminUserPermission", b =>
+                {
+                    b.HasOne("Elegance.Domain.Admin.AdminUser", "AdminUser")
+                        .WithMany()
+                        .HasForeignKey("AdminUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Elegance.Domain.Rbac.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AdminUser");
+
+                    b.Navigation("Permission");
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.AdminUserRole", b =>
+                {
+                    b.HasOne("Elegance.Domain.Admin.AdminUser", "AdminUser")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("AdminUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Elegance.Domain.Rbac.Role", "Role")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AdminUser");
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Rbac.RolePermission", b =>
+                {
+                    b.HasOne("Elegance.Domain.Rbac.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Elegance.Domain.Rbac.Role", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Elegance.Domain.Vendors.VendorProductImage", b =>
                 {
                     b.HasOne("Elegance.Domain.Media.MediaFile", "MediaFile")
@@ -2967,6 +4140,35 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Navigation("Vendor");
                 });
 
+            modelBuilder.Entity("Elegance.Domain.Wallet.CustomerWallet", b =>
+                {
+                    b.HasOne("Elegance.Domain.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Wallet.CustomerWalletTransaction", b =>
+                {
+                    b.HasOne("Elegance.Domain.Orders.Order", "RelatedOrder")
+                        .WithMany()
+                        .HasForeignKey("RelatedOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Elegance.Domain.Wallet.CustomerWallet", "Wallet")
+                        .WithMany("Transactions")
+                        .HasForeignKey("WalletId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RelatedOrder");
+
+                    b.Navigation("Wallet");
+                });
+
             modelBuilder.Entity("Elegance.Domain.Wishlists.Wishlist", b =>
                 {
                     b.HasOne("Elegance.Domain.Customers.Customer", "Customer")
@@ -3005,7 +4207,7 @@ namespace Elegance.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Elegance.Domain.Admin.AdminUser", b =>
                 {
-                    b.Navigation("Roles");
+                    b.Navigation("UserRoles");
                 });
 
             modelBuilder.Entity("Elegance.Domain.Carts.Cart", b =>
@@ -3079,6 +4281,13 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Navigation("StatusHistory");
                 });
 
+            modelBuilder.Entity("Elegance.Domain.Rbac.Role", b =>
+                {
+                    b.Navigation("Permissions");
+
+                    b.Navigation("UserRoles");
+                });
+
             modelBuilder.Entity("Elegance.Domain.Vendors.Vendor", b =>
                 {
                     b.Navigation("Submissions");
@@ -3089,6 +4298,11 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("Elegance.Domain.Wallet.CustomerWallet", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 
             modelBuilder.Entity("Elegance.Domain.Wishlists.Wishlist", b =>

@@ -21,7 +21,7 @@ public class AdminAuthService(
     {
         var email = request.Email.Trim().ToLowerInvariant();
         var admin = await dbContext.AdminUsers
-            .Include(u => u.Roles)
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
         if (admin is null
@@ -47,7 +47,7 @@ public class AdminAuthService(
             };
         }
 
-        var roles = admin.Roles.Select(r => r.Role.ToString()).OrderBy(r => r).ToList();
+        var roles = admin.UserRoles.Select(r => r.Role.Name).OrderBy(r => r).ToList();
         var (token, expiresAt) = tokenService.CreateAdminAccessToken(admin, roles);
 
         await auditLog.RecordAsync(
@@ -65,7 +65,7 @@ public class AdminAuthService(
         }
 
         var admin = await dbContext.AdminUsers
-            .Include(u => u.Roles)
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.Id == adminId.Value && u.IsActive, cancellationToken);
 
         var credential = admin is null
@@ -84,7 +84,7 @@ public class AdminAuthService(
             throw new ApplicationFailure(FailureKind.Unauthorized, "Invalid or expired code.");
         }
 
-        var roles = admin.Roles.Select(r => r.Role.ToString()).OrderBy(r => r).ToList();
+        var roles = admin.UserRoles.Select(r => r.Role.Name).OrderBy(r => r).ToList();
         var (token, expiresAt) = tokenService.CreateAdminAccessToken(admin, roles);
 
         await auditLog.RecordAsync(

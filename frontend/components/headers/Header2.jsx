@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import AccountMenuIcon from "./AccountMenuIcon";
 import Topbar2 from "./Topbar2";
 
 // transparent=true gives the "float over a hero banner" look (used on home-2, which has a
@@ -97,6 +98,10 @@ export default function Header2({ parentClass = "tf-header style-2", transparent
                 hidden there, at phone and tablet widths) - it fills the row and sits flush right. */}
             <div className="col-12 col-xl-3 d-flex justify-content-end">
               <ul className="nav-icon">
+                <li className="d-inline-flex">
+                  <AccountMenuIcon />
+                </li>
+                <li className="br-line d-none d-xl-flex" />
                 <li className="d-none d-md-inline-flex">
                   <Link
                     href={`/wishlist`}

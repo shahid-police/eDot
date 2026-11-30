@@ -7,6 +7,7 @@ import { applyPromoCode, getCheckoutSummary, placeOrder, removePromoCode } from 
 import { getAddresses } from "@/lib/api/customers";
 import { useSession } from "@/lib/auth/session";
 import { formatPrice } from "@/lib/format/price";
+import { openModal } from "@/lib/ui/modal";
 
 const NEW_ADDRESS = "new";
 const EMPTY_ADDRESS = {
@@ -37,6 +38,8 @@ export default function Checkout() {
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState("");
   const [promoBusy, setPromoBusy] = useState(false);
+  const [useWallet, setUseWallet] = useState(false);
+  const [walletAmount, setWalletAmount] = useState("");
 
   useEffect(() => {
     Promise.all([getCart(), getCheckoutSummary()])
@@ -92,6 +95,10 @@ export default function Checkout() {
     }
   };
 
+  const maxRedeemable = session ? Math.min(summary?.walletBalance ?? 0, summary?.grandTotal ?? 0) : 0;
+  const redeemAmount = useWallet ? Math.min(Number(walletAmount) || 0, maxRedeemable) : 0;
+  const estimatedTotal = Math.max(0, (summary?.grandTotal ?? 0) - redeemAmount);
+
   const submit = async (event) => {
     event.preventDefault();
     setError("");
@@ -100,6 +107,7 @@ export default function Checkout() {
       email: session ? undefined : email,
       paymentMethod,
       notes: notes.trim() || undefined,
+      walletRedemptionAmount: redeemAmount > 0 ? redeemAmount : undefined,
       ...(selectedAddress === NEW_ADDRESS
         ? { shippingAddress: address }
         : { shippingAddressId: Number(selectedAddress) }),
@@ -153,17 +161,100 @@ export default function Checkout() {
           <div className="col-lg-7">
             <form onSubmit={submit} className="form-checkout">
               {!session && (
-                <fieldset className="tf-field">
-                  <input
-                    className="tf-input"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                  <label className="tf-lable">Email *</label>
-                </fieldset>
+                <>
+                  {summary?.walletRewardPreview > 0 && (
+                    <div className="wallet-incentive-banner d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                      <style jsx>{`
+                        .wallet-incentive-banner {
+                          position: relative;
+                          overflow: hidden;
+                          padding: 18px 20px;
+                          border-radius: 10px;
+                          border: 1px solid rgba(174, 135, 62, 0.45);
+                          background: linear-gradient(135deg, #fffaf0 0%, #fbe9c6 45%, #f3d794 100%);
+                          box-shadow: 0 4px 18px rgba(174, 135, 62, 0.2);
+                          animation: wallet-glow 2.6s ease-in-out infinite;
+                        }
+                        .wallet-incentive-banner::before {
+                          content: "";
+                          position: absolute;
+                          top: 0;
+                          left: -60%;
+                          width: 45%;
+                          height: 100%;
+                          background: linear-gradient(115deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+                          transform: skewX(-20deg);
+                          animation: wallet-shimmer 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                        }
+                        .wallet-incentive-text {
+                          position: relative;
+                          z-index: 1;
+                        }
+                        .wallet-incentive-amount {
+                          color: var(--primary);
+                          text-shadow: 0 0 14px rgba(174, 135, 62, 0.35);
+                        }
+                        .wallet-incentive-icon {
+                          flex-shrink: 0;
+                          animation: wallet-twinkle 2.6s ease-in-out infinite;
+                        }
+                        .wallet-incentive-actions {
+                          position: relative;
+                          z-index: 1;
+                        }
+                        @keyframes wallet-shimmer {
+                          0% { left: -60%; }
+                          35% { left: 130%; }
+                          100% { left: 130%; }
+                        }
+                        @keyframes wallet-glow {
+                          0%, 100% { box-shadow: 0 4px 18px rgba(174, 135, 62, 0.2); }
+                          50% { box-shadow: 0 4px 28px rgba(174, 135, 62, 0.4); }
+                        }
+                        @keyframes wallet-twinkle {
+                          0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+                          50% { opacity: 0.6; transform: scale(0.85) rotate(-8deg); }
+                        }
+                        @media (prefers-reduced-motion: reduce) {
+                          .wallet-incentive-banner,
+                          .wallet-incentive-banner::before,
+                          .wallet-incentive-icon {
+                            animation: none !important;
+                          }
+                        }
+                      `}</style>
+                      <span className="wallet-incentive-text d-flex align-items-center gap-2">
+                        <svg className="wallet-incentive-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+                          <path d="M12 2.5l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z" fill="var(--primary)" fillOpacity="0.15" />
+                        </svg>
+                        <span>
+                          <strong>Create an account and earn</strong>{" "}
+                          <strong className="wallet-incentive-amount">{money(summary.walletRewardPreview)} back</strong>{" "}
+                          <span className="fw-medium">({summary.walletRewardPercentage}% wallet credit)</span> on this order. You can keep checking out as a guest instead.
+                        </span>
+                      </span>
+                      <div className="wallet-incentive-actions d-flex gap-2">
+                        <button type="button" className="tf-btn btn-fill-2 animate-btn" onClick={() => openModal("register")}>
+                          Create account
+                        </button>
+                        <button type="button" className="tf-btn btn-out-line" onClick={() => openModal("log")}>
+                          Sign in
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <fieldset className="tf-field">
+                    <input
+                      className="tf-input"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                    <label className="tf-lable">Email *</label>
+                  </fieldset>
+                </>
               )}
 
               <h4 className="checkout-title mt-4">Shipping address</h4>
@@ -291,6 +382,39 @@ export default function Checkout() {
                 {promoError && <p className="text-danger mt-1 mb-0">{promoError}</p>}
               </div>
 
+              {session && maxRedeemable > 0 && (
+                <div className="mb-3">
+                  <div className="checkbox-wrap">
+                    <input
+                      id="use-wallet"
+                      type="checkbox"
+                      checked={useWallet}
+                      onChange={(e) => {
+                        setUseWallet(e.target.checked);
+                        if (e.target.checked) setWalletAmount(String(maxRedeemable));
+                      }}
+                    />
+                    <label htmlFor="use-wallet">
+                      Use wallet credit (available: {money(summary.walletBalance)})
+                    </label>
+                  </div>
+                  {useWallet && (
+                    <fieldset className="tf-field mt-2">
+                      <input
+                        className="tf-input"
+                        type="number"
+                        min={0}
+                        max={maxRedeemable}
+                        step="0.01"
+                        value={walletAmount}
+                        onChange={(e) => setWalletAmount(e.target.value)}
+                      />
+                      <label className="tf-lable">Amount to redeem (max {money(maxRedeemable)})</label>
+                    </fieldset>
+                  )}
+                </div>
+              )}
+
               <span className="br-line" />
               <ul className="list-total">
                 <li className="total-item">
@@ -313,11 +437,17 @@ export default function Checkout() {
                     <span>-{money(summary.promoCodeDiscountAmount)}</span>
                   </li>
                 )}
+                {redeemAmount > 0 && (
+                  <li className="total-item">
+                    <span>WALLET CREDIT:</span>
+                    <span>-{money(redeemAmount)}</span>
+                  </li>
+                )}
               </ul>
               <span className="br-line" />
               <h4 className="last-total d-flex justify-content-between">
                 <span>TOTAL:</span>
-                <span className="total-price-order">{money(summary?.grandTotal ?? 0)}</span>
+                <span className="total-price-order">{money(estimatedTotal)}</span>
               </h4>
               {summary && summary.subtotal < summary.freeShippingThreshold && (
                 <p className="text-caption">

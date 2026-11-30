@@ -31,6 +31,10 @@ using Elegance.Infrastructure.Search;
 using Elegance.Application.Search;
 using Elegance.Application.Vendors;
 using Elegance.Infrastructure.Vendors;
+using Elegance.Application.Rbac;
+using Elegance.Infrastructure.Rbac;
+using Elegance.Application.Wallet;
+using Elegance.Infrastructure.Wallet;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -102,6 +106,10 @@ public static class DependencyInjection
         services.AddSingleton<TokenService>();
         services.AddSingleton<TotpService>();
         services.AddSingleton<TwoFactorSecretProtector>();
+        services.AddMemoryCache();
+        services.AddSingleton<AdminPermissionCache>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IAdminUserService, AdminUserService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<ICartService, CartService>();
@@ -156,6 +164,12 @@ public static class DependencyInjection
         services.AddScoped<IVendorOrderService, VendorOrderService>();
         services.AddScoped<IAdminVendorService, AdminVendorService>();
         services.AddScoped<IAdminVendorSubmissionService, AdminVendorSubmissionService>();
+
+        services.AddScoped<ICustomerWalletService, CustomerWalletService>();
+        services.AddScoped<IAdminWalletService, AdminWalletService>();
+        services.AddOptions<WalletWorkerOptions>()
+            .Bind(configuration.GetSection(WalletWorkerOptions.SectionName));
+        services.AddHostedService<WalletRewardWorker>();
 
         return services;
     }

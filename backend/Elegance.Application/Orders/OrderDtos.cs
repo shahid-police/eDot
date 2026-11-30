@@ -28,6 +28,7 @@ public class OrderDetailDto
     public required decimal PromoCodeDiscountAmount { get; init; }
     public required decimal GrandTotal { get; init; }
     public required string Currency { get; init; }
+    public required decimal WalletCreditApplied { get; init; }
     public string? Notes { get; init; }
     public required DateTime CreatedAt { get; init; }
     public required OrderAddressDto ShippingAddress { get; init; }

@@ -38,6 +38,7 @@ public class OrderDetailBuilder(EleganceDbContext dbContext, IEnumerable<IPaymen
             PromoCodeDiscountAmount = order.PromoCodeDiscountAmount,
             GrandTotal = order.GrandTotal,
             Currency = order.Currency,
+            WalletCreditApplied = order.WalletCreditApplied,
             Notes = order.Notes,
             CreatedAt = order.CreatedAt,
             ShippingAddress = new OrderAddressDto

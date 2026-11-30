@@ -5,8 +5,10 @@ using Elegance.Domain.Inventory;
 using Elegance.Domain.Marketing.Enums;
 using Elegance.Domain.Orders;
 using Elegance.Domain.Orders.Enums;
+using Elegance.Domain.Wallet;
 using Elegance.Infrastructure.Orders;
 using Elegance.Infrastructure.Persistence;
+using Elegance.Infrastructure.Wallet;
 using Microsoft.EntityFrameworkCore;
 
 namespace Elegance.Infrastructure.Admin;
@@ -151,6 +153,8 @@ public class AdminOrderService(EleganceDbContext dbContext, OrderDetailBuilder d
                     .SetProperty(c => c.ReversedAt, now)
                     .SetProperty(c => c.Remarks, $"Order {order.OrderNumber} moved to {target}.")
                     .SetProperty(c => c.UpdatedAt, now), cancellationToken);
+
+            await ReverseWalletEffectsAsync(orderId, order.OrderNumber, target, now, cancellationToken);
         }
 
         dbContext.OrderStatusHistory.Add(new OrderStatusHistory
@@ -235,6 +239,67 @@ public class AdminOrderService(EleganceDbContext dbContext, OrderDetailBuilder d
                 AdminUserId = actor.Id,
                 CreatedAt = now,
             });
+        }
+    }
+
+    // Mirrors the PromoterCommission reversal above (same trigger, same full-reversal-only
+    // semantics - no partial-refund tracking exists anywhere in this codebase). A still-Pending
+    // reward never touched the wallet balance, so it is simply marked Reversed. A reward that was
+    // already promoted to available balance, or wallet credit the customer already redeemed
+    // against this order, both need a real balance adjustment plus a new ledger row - handled one
+    // row at a time (each can touch a different wallet) rather than a single bulk update.
+    private async Task ReverseWalletEffectsAsync(long orderId, string orderNumber, OrderStatus target, DateTime now, CancellationToken cancellationToken)
+    {
+        await dbContext.CustomerWalletTransactions
+            .Where(t => t.RelatedOrderId == orderId && t.TransactionType == WalletTransactionType.PurchaseRewardCredit && t.Status == WalletTransactionStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, WalletTransactionStatus.Reversed), cancellationToken);
+
+        var toReverseIds = await dbContext.CustomerWalletTransactions
+            .Where(t => t.RelatedOrderId == orderId
+                && t.Status == WalletTransactionStatus.Completed
+                && (t.TransactionType == WalletTransactionType.PurchaseRewardCredit || t.TransactionType == WalletTransactionType.WalletRedemption))
+            .Select(t => t.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var transactionId in toReverseIds)
+        {
+            var original = await dbContext.CustomerWalletTransactions.FirstOrDefaultAsync(t => t.Id == transactionId, cancellationToken);
+            var wallet = original is null ? null : await dbContext.CustomerWallets.FirstOrDefaultAsync(w => w.Id == original.WalletId, cancellationToken);
+            if (original is null || wallet is null)
+            {
+                continue;
+            }
+
+            var isRewardClawback = original.TransactionType == WalletTransactionType.PurchaseRewardCredit;
+            // A reward clawback cannot be bigger than what's actually still in the wallet, if the
+            // customer already redeemed it elsewhere - per the spec, this must never force the
+            // balance negative.
+            var amount = isRewardClawback ? Math.Min(wallet.AvailableBalance, original.Amount) : original.Amount;
+            var before = wallet.AvailableBalance;
+            var after = isRewardClawback ? before - amount : before + amount;
+
+            wallet.AvailableBalance = after;
+            wallet.Version++;
+            wallet.UpdatedAt = now;
+            original.Status = WalletTransactionStatus.Reversed;
+
+            dbContext.CustomerWalletTransactions.Add(new CustomerWalletTransaction
+            {
+                WalletId = wallet.Id,
+                CustomerId = original.CustomerId,
+                TransactionReference = WalletHelpers.NewTransactionReference(isRewardClawback ? "RVS" : "RFD"),
+                TransactionType = isRewardClawback ? WalletTransactionType.RewardReversal : WalletTransactionType.RefundAdjustment,
+                Amount = amount,
+                BalanceBefore = before,
+                BalanceAfter = after,
+                RelatedOrderId = orderId,
+                Description = $"Order {orderNumber} moved to {target}.",
+                Status = WalletTransactionStatus.Completed,
+                CreatedAt = now,
+                ReversalOfTransactionId = original.Id,
+            });
+
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 

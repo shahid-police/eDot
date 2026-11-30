@@ -11,7 +11,9 @@ using Elegance.Domain.Marketing;
 using Elegance.Domain.Media;
 using Elegance.Domain.Notifications;
 using Elegance.Domain.Orders;
+using Elegance.Domain.Rbac;
 using Elegance.Domain.Vendors;
+using Elegance.Domain.Wallet;
 using Elegance.Domain.Wishlists;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,8 +47,12 @@ public class EleganceDbContext : DbContext
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
-    public DbSet<AdminRoleAssignment> AdminRoleAssignments => Set<AdminRoleAssignment>();
     public DbSet<AdminTwoFactorCredential> AdminTwoFactorCredentials => Set<AdminTwoFactorCredential>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<AdminUserRole> AdminUserRoles => Set<AdminUserRole>();
+    public DbSet<AdminUserPermission> AdminUserPermissions => Set<AdminUserPermission>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<RestockEvent> RestockEvents => Set<RestockEvent>();
@@ -69,6 +75,9 @@ public class EleganceDbContext : DbContext
     public DbSet<VendorProductSubmission> VendorProductSubmissions => Set<VendorProductSubmission>();
     public DbSet<VendorProductImage> VendorProductImages => Set<VendorProductImage>();
     public DbSet<VendorProductSubmissionHistory> VendorProductSubmissionHistory => Set<VendorProductSubmissionHistory>();
+    public DbSet<CustomerWallet> CustomerWallets => Set<CustomerWallet>();
+    public DbSet<CustomerWalletTransaction> CustomerWalletTransactions => Set<CustomerWalletTransaction>();
+    public DbSet<WalletSettings> WalletSettings => Set<WalletSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

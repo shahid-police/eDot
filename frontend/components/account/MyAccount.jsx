@@ -1,14 +1,52 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import CountdownTimer from "../common/Countdown";
 import Link from "next/link";
 import { useSession } from "@/lib/auth/session";
 import { logout } from "@/lib/api/auth";
+import { getOrders } from "@/lib/api/orders";
+import { getWallet } from "@/lib/api/wallet";
+import { formatPrice } from "@/lib/format/price";
+
+// Buckets the real OrderStatus values into the 4 broad stages the spec's dashboard cards ask
+// for - Cancelled/Returned/Refunded still count toward Total but don't belong in any stage.
+const STAGE_BY_STATUS = {
+  Pending: "pending",
+  Confirmed: "pending",
+  Processing: "processing",
+  Packed: "processing",
+  Shipped: "dispatched",
+  OutForDelivery: "dispatched",
+  Delivered: "delivered",
+};
 
 export default function MyAccount() {
   const session = useSession();
   const customer = session?.customer;
   const fullName = customer ? `${customer.firstName} ${customer.lastName}` : "";
+
+  const [orders, setOrders] = useState(null);
+  const [wallet, setWallet] = useState(null);
+
+  useEffect(() => {
+    if (!session) {
+      setOrders(null);
+      setWallet(null);
+      return;
+    }
+    getOrders().then(setOrders).catch(() => setOrders([]));
+    getWallet().then(setWallet).catch(() => setWallet(null));
+  }, [session]);
+
+  const counts = (orders ?? []).reduce(
+    (acc, o) => {
+      acc.total += 1;
+      const stage = STAGE_BY_STATUS[o.status];
+      if (stage) acc[stage] += 1;
+      return acc;
+    },
+    { total: 0, pending: 0, processing: 0, dispatched: 0, delivered: 0 }
+  );
 
   return (
     <div className="my-acount-content account-dashboard">
@@ -44,6 +82,27 @@ export default function MyAccount() {
           )}
         </p>
       </div>
+
+      {customer && (
+        <div className="row g-3 mb-4">
+          {[
+            ["Total Orders", counts.total],
+            ["Pending", counts.pending],
+            ["Processing", counts.processing],
+            ["Dispatched", counts.dispatched],
+            ["Delivered", counts.delivered],
+            ["Wallet Credit", wallet ? formatPrice(wallet.availableBalance) : "..."],
+          ].map(([label, value]) => (
+            <div className="col-6 col-md-4 col-lg-2" key={label}>
+              <div className="border rounded p-3 text-center h-100">
+                <div className="fs-5 fw-semibold">{value}</div>
+                <div className="text-muted small">{label}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <p className="notice">
         Today is a great day to check your account page. You can check{" "}
         <Link
@@ -51,6 +110,13 @@ export default function MyAccount() {
           className="text-primary text-decoration-underline"
         >
           your last orders
+        </Link>
+        {", your "}
+        <Link
+          href={`/account-wallet`}
+          className="text-primary text-decoration-underline"
+        >
+          wallet
         </Link>{" "}
         or have a look to{" "}
         <Link
@@ -77,23 +143,23 @@ export default function MyAccount() {
             <div className="text">
               <h4 className="link name-type">
                 Orders
-                <span className="count-number">1</span>
+                <span className="count-number">{counts.total}</span>
               </h4>
               <p className="sub-type">Check the history of all your orders</p>
             </div>
           </Link>
         </li>
         <li>
-          <Link href={`/wishlist`} className="box-check">
+          <Link href={`/account-wallet`} className="box-check">
             <span className="icon">
-              <i className="icon-hearth-2" />
+              <i className="icon-credit-card" />
             </span>
             <div className="text">
               <h4 className="link name-type">
-                wishlist
-                <span className="count-number">1</span>
+                Wallet
+                <span className="count-number">{wallet ? formatPrice(wallet.availableBalance) : "-"}</span>
               </h4>
-              <p className="sub-type">Check your wishlist</p>
+              <p className="sub-type">View your balance and reward history</p>
             </div>
           </Link>
         </li>

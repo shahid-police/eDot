@@ -25,6 +25,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CommissionPercentageSnapshot).HasPrecision(5, 2);
         builder.Property(o => o.CommissionEligibleAmount).HasPrecision(12, 2);
         builder.Property(o => o.GrandTotal).HasPrecision(12, 2);
+        builder.Property(o => o.WalletRewardEligibleAmount).HasPrecision(12, 2);
+        builder.Property(o => o.WalletRewardAmountSnapshot).HasPrecision(12, 2);
+        builder.Property(o => o.WalletCreditApplied).HasPrecision(12, 2);
         builder.Property(o => o.Currency).HasMaxLength(3).IsRequired();
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(o => o.Notes).HasMaxLength(1000);

@@ -20,6 +20,18 @@ public class CheckoutSummaryDto
     public required decimal GrandTotal { get; init; }
     public required string Currency { get; init; }
     public required decimal FreeShippingThreshold { get; init; }
+
+    // Null for guests - wallet redemption is a registered-customer-only benefit (see
+    // Elegance.Infrastructure.Checkout.CheckoutService.PlaceOrderAsync).
+    public decimal? WalletBalance { get; init; }
+
+    // Shown to EVERY owner, including guests - an informational "register and earn this much"
+    // preview of what this cart would earn a registered customer, computed from the live
+    // WalletSettings. Null when the wallet program is inactive or this cart doesn't qualify
+    // (e.g. below MinimumEligiblePurchaseAmount). Never written anywhere; a guest never actually
+    // earns anything until they register and place the order as a customer.
+    public decimal? WalletRewardPreview { get; init; }
+    public decimal? WalletRewardPercentage { get; init; }
 }
 
 public class CheckoutRequest
@@ -36,6 +48,12 @@ public class CheckoutRequest
 
     [StringLength(1000)]
     public string? Notes { get; init; }
+
+    // Ignored entirely for guests - the server never trusts a browser-supplied wallet balance or
+    // reward percentage, only this requested amount, which it then validates against the real
+    // balance (see CheckoutService.PlaceOrderAsync).
+    [Range(0, double.MaxValue)]
+    public decimal? WalletRedemptionAmount { get; init; }
 }
 
 public class ApplyPromoCodeRequest
