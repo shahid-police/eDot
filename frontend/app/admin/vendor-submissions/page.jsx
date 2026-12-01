@@ -3,9 +3,22 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import { SecondaryButton } from "@/components/admin/ui/Button";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const STATUSES = ["PendingApproval", "Approved", "Rejected", "ReturnedForCorrection"];
+const STATUS_TONE = {
+  PendingApproval: "warning",
+  Approved: "success",
+  Rejected: "danger",
+  ReturnedForCorrection: "info",
+};
 
 export default function AdminVendorSubmissionsPage() {
   const [status, setStatus] = useState("PendingApproval");
@@ -33,26 +46,28 @@ export default function AdminVendorSubmissionsPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Vendor Product Approvals</h1>
+      <PageHeader title="Vendor Product Approvals" description="Review new product submissions from vendors." />
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <form onSubmit={applySearch} className="d-flex gap-2">
-          <input className="form-control form-control-sm" placeholder="Product name or vendor code" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+        </SelectInput>
+        <form onSubmit={applySearch} className="tw:flex tw:gap-2">
+          <TextInput className="tw:max-w-xs" placeholder="Product name or vendor code" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SecondaryButton type="submit">Search</SecondaryButton>
         </form>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No submissions match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Product</th>
@@ -67,26 +82,19 @@ export default function AdminVendorSubmissionsPage() {
               <tbody>
                 {result.items.map((s) => (
                   <tr key={s.id}>
-                    <td><Link href={`/admin/vendor-submissions/${s.id}`}>{s.productName}</Link></td>
+                    <td><Link href={`/admin/vendor-submissions/${s.id}`} className="tw:font-medium tw:text-chocolate tw:hover:underline">{s.productName}</Link></td>
                     <td>{s.shopName} ({s.vendorCode})</td>
                     <td>{s.categoryName}</td>
                     <td>{s.wholesalePrice}</td>
                     <td>{s.images.length}</td>
                     <td>{formatDateTime(s.submittedAt)}</td>
-                    <td>{s.status}</td>
+                    <td><StatusBadge status={s.status} tone={STATUS_TONE[s.status]} /></td>
                   </tr>
                 ))}
-                {result.items.length === 0 && (
-                  <tr><td colSpan={7} className="text-muted">No submissions match.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

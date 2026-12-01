@@ -3,6 +3,15 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const STATUSES = ["Active", "Inactive"];
@@ -163,134 +172,155 @@ export default function AdminPromoCodesPage() {
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE)) : 1;
+  const multiSelectClasses =
+    "tw:w-full tw:rounded-md tw:border tw:border-admin-border tw:bg-admin-white tw:p-1 tw:text-sm tw:text-text-primary tw:focus:outline-none tw:focus:ring-2 tw:focus:ring-gold/50";
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h1 className="h4 mb-0">Promo Codes{initialPromoterId ? " - filtered by promoter" : ""}</h1>
-        <button type="button" className="btn btn-dark btn-sm" onClick={startCreate}>Create promo code</button>
-      </div>
+      <PageHeader
+        title={`Promo Codes${initialPromoterId ? " - filtered by promoter" : ""}`}
+        actions={<PrimaryButton onClick={startCreate}>Create promo code</PrimaryButton>}
+      />
 
       {showForm && (
-        <form onSubmit={submit} className="border rounded p-3 mb-4">
-          <h2 className="h6 mb-3">{editingId ? "Edit promo code" : "Create promo code"}</h2>
-          {formError && <div className="alert alert-danger py-2">{formError}</div>}
+        <Card title={editingId ? "Edit promo code" : "Create promo code"} className="tw:mb-4">
+          <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-3">
+            {formError && <Alert tone="danger">{formError}</Alert>}
 
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Promoter</label>
-              <select className="form-select form-select-sm" value={form.promoterId} onChange={(e) => setForm((f) => ({ ...f, promoterId: e.target.value }))} required>
-                <option value="">Choose...</option>
-                {promoters.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+            <div className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-3">
+              <FormField label="Promoter">
+                <SelectInput value={form.promoterId} onChange={(e) => setForm((f) => ({ ...f, promoterId: e.target.value }))} required>
+                  <option value="">Choose...</option>
+                  {promoters.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </SelectInput>
+              </FormField>
+              <FormField label="Start date">
+                <TextInput type="date" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} required />
+              </FormField>
+              <FormField label="Expiry date (optional)">
+                <TextInput type="date" value={form.expiryDate} onChange={(e) => setForm((f) => ({ ...f, expiryDate: e.target.value }))} />
+              </FormField>
             </div>
-            <div className="col-md-4">
-              <label className="form-label small">Start date</label>
-              <input type="date" className="form-control form-control-sm" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} required />
-            </div>
-            <div className="col-md-4">
-              <label className="form-label small">Expiry date (optional)</label>
-              <input type="date" className="form-control form-control-sm" value={form.expiryDate} onChange={(e) => setForm((f) => ({ ...f, expiryDate: e.target.value }))} />
-            </div>
-          </div>
 
-          <div className="row g-2 mb-2 align-items-end">
-            <div className="col-md-2">
-              <div className="form-check">
-                <input id="grantsDiscount" type="checkbox" className="form-check-input" checked={form.grantsCustomerDiscount} onChange={(e) => setForm((f) => ({ ...f, grantsCustomerDiscount: e.target.checked }))} />
-                <label htmlFor="grantsDiscount" className="form-check-label small">Customer discount</label>
-              </div>
+            <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4 tw:md:items-end">
+              <label className="tw:flex tw:items-center tw:gap-2 tw:pb-1.5 tw:text-sm tw:text-text-primary">
+                <input
+                  type="checkbox"
+                  className="tw:h-4 tw:w-4 tw:accent-gold"
+                  checked={form.grantsCustomerDiscount}
+                  onChange={(e) => setForm((f) => ({ ...f, grantsCustomerDiscount: e.target.checked }))}
+                />
+                Customer discount
+              </label>
+              <FormField label="Discount %">
+                <TextInput
+                  type="number" min="0" max="100" step="0.01"
+                  value={form.customerDiscountPercentage}
+                  onChange={(e) => setForm((f) => ({ ...f, customerDiscountPercentage: e.target.value }))}
+                  disabled={!form.grantsCustomerDiscount}
+                />
+              </FormField>
+              <label className="tw:flex tw:items-center tw:gap-2 tw:pb-1.5 tw:text-sm tw:text-text-primary">
+                <input
+                  type="checkbox"
+                  className="tw:h-4 tw:w-4 tw:accent-gold"
+                  checked={form.grantsCommission}
+                  onChange={(e) => setForm((f) => ({ ...f, grantsCommission: e.target.checked }))}
+                />
+                Commission
+              </label>
+              <FormField label="Commission % override (optional)">
+                <TextInput
+                  type="number" min="0" max="100" step="0.01"
+                  value={form.commissionPercentageOverride}
+                  onChange={(e) => setForm((f) => ({ ...f, commissionPercentageOverride: e.target.value }))}
+                  disabled={!form.grantsCommission}
+                  placeholder="Uses promoter's rate"
+                />
+              </FormField>
             </div>
-            <div className="col-md-2">
-              <label className="form-label small">Discount %</label>
-              <input type="number" min="0" max="100" step="0.01" className="form-control form-control-sm" value={form.customerDiscountPercentage} onChange={(e) => setForm((f) => ({ ...f, customerDiscountPercentage: e.target.value }))} disabled={!form.grantsCustomerDiscount} />
-            </div>
-            <div className="col-md-2">
-              <div className="form-check">
-                <input id="grantsCommission" type="checkbox" className="form-check-input" checked={form.grantsCommission} onChange={(e) => setForm((f) => ({ ...f, grantsCommission: e.target.checked }))} />
-                <label htmlFor="grantsCommission" className="form-check-label small">Commission</label>
-              </div>
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small">Commission % override (optional)</label>
-              <input type="number" min="0" max="100" step="0.01" className="form-control form-control-sm" value={form.commissionPercentageOverride} onChange={(e) => setForm((f) => ({ ...f, commissionPercentageOverride: e.target.value }))} disabled={!form.grantsCommission} placeholder="Uses promoter's rate" />
-            </div>
-          </div>
 
-          <div className="row g-2 mb-2">
-            <div className="col-md-3">
-              <label className="form-label small">Minimum order (optional)</label>
-              <input type="number" min="0" step="0.01" className="form-control form-control-sm" value={form.minimumOrderAmount} onChange={(e) => setForm((f) => ({ ...f, minimumOrderAmount: e.target.value }))} />
+            <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
+              <FormField label="Minimum order (optional)">
+                <TextInput type="number" min="0" step="0.01" value={form.minimumOrderAmount} onChange={(e) => setForm((f) => ({ ...f, minimumOrderAmount: e.target.value }))} />
+              </FormField>
+              <FormField label="Max discount amount (optional)">
+                <TextInput type="number" min="0" step="0.01" value={form.maximumDiscountAmount} onChange={(e) => setForm((f) => ({ ...f, maximumDiscountAmount: e.target.value }))} />
+              </FormField>
+              <FormField label="Max total uses (optional)">
+                <TextInput type="number" min="1" value={form.maximumTotalUses} onChange={(e) => setForm((f) => ({ ...f, maximumTotalUses: e.target.value }))} placeholder="Unlimited" />
+              </FormField>
+              <FormField label="Max uses per customer (optional)">
+                <TextInput type="number" min="1" value={form.maximumUsesPerCustomer} onChange={(e) => setForm((f) => ({ ...f, maximumUsesPerCustomer: e.target.value }))} placeholder="Unlimited" />
+              </FormField>
             </div>
-            <div className="col-md-3">
-              <label className="form-label small">Max discount amount (optional)</label>
-              <input type="number" min="0" step="0.01" className="form-control form-control-sm" value={form.maximumDiscountAmount} onChange={(e) => setForm((f) => ({ ...f, maximumDiscountAmount: e.target.value }))} />
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small">Max total uses (optional)</label>
-              <input type="number" min="1" className="form-control form-control-sm" value={form.maximumTotalUses} onChange={(e) => setForm((f) => ({ ...f, maximumTotalUses: e.target.value }))} placeholder="Unlimited" />
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small">Max uses per customer (optional)</label>
-              <input type="number" min="1" className="form-control form-control-sm" value={form.maximumUsesPerCustomer} onChange={(e) => setForm((f) => ({ ...f, maximumUsesPerCustomer: e.target.value }))} placeholder="Unlimited" />
-            </div>
-          </div>
 
-          <div className="row g-2 mb-3">
-            <div className="col-md-6">
-              <label className="form-label small">Restrict to products (optional, blank = all)</label>
-              <select multiple className="form-select form-select-sm" style={{ height: 120 }} value={form.productIds} onChange={() => {}}>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id} onClick={() => toggleMulti("productIds", String(p.id))} style={{ fontWeight: form.productIds.includes(String(p.id)) ? "bold" : "normal" }}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+            <div className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-2">
+              <FormField label="Restrict to products (optional, blank = all)">
+                <select multiple className={`${multiSelectClasses} tw:h-32`} value={form.productIds} onChange={() => {}}>
+                  {products.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                      onClick={() => toggleMulti("productIds", String(p.id))}
+                      className={form.productIds.includes(String(p.id)) ? "tw:font-bold" : "tw:font-normal"}
+                    >
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Restrict to categories (optional, blank = all)">
+                <select multiple className={`${multiSelectClasses} tw:h-32`} value={form.categoryIds} onChange={() => {}}>
+                  {categories.map((c) => (
+                    <option
+                      key={c.id}
+                      value={c.id}
+                      onClick={() => toggleMulti("categoryIds", String(c.id))}
+                      className={form.categoryIds.includes(String(c.id)) ? "tw:font-bold" : "tw:font-normal"}
+                    >
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
             </div>
-            <div className="col-md-6">
-              <label className="form-label small">Restrict to categories (optional, blank = all)</label>
-              <select multiple className="form-select form-select-sm" style={{ height: 120 }} value={form.categoryIds} onChange={() => {}}>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id} onClick={() => toggleMulti("categoryIds", String(c.id))} style={{ fontWeight: form.categoryIds.includes(String(c.id)) ? "bold" : "normal" }}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
 
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Save"}</button>
-            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowForm(false)}>Cancel</button>
-          </div>
-        </form>
+            <div className="tw:flex tw:gap-2">
+              <PrimaryButton type="submit" disabled={busy}>{busy ? "Saving..." : "Save"}</PrimaryButton>
+              <SecondaryButton type="button" onClick={() => setShowForm(false)}>Cancel</SecondaryButton>
+            </div>
+          </form>
+        </Card>
       )}
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <form onSubmit={applySearch} className="d-flex gap-2">
-          <input className="form-control form-control-sm" placeholder="Code or promoter name" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <form onSubmit={applySearch} className="tw:flex tw:gap-2">
+          <TextInput className="tw:max-w-xs" placeholder="Code or promoter name" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SecondaryButton type="submit">Search</SecondaryButton>
         </form>
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </SelectInput>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No promo codes match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Code</th>
                   <th>Promoter</th>
                   <th>Discount</th>
                   <th>Commission</th>
-                  <th className="text-end">Uses</th>
+                  <th className="tw:text-right">Uses</th>
                   <th>Start</th>
                   <th>Expiry</th>
                   <th>Status</th>
@@ -300,34 +330,29 @@ export default function AdminPromoCodesPage() {
               <tbody>
                 {result.items.map((c) => (
                   <tr key={c.id}>
-                    <td className="font-monospace">{c.code}</td>
+                    <td className="tw:font-mono">{c.code}</td>
                     <td>{c.promoterName}</td>
                     <td>{c.grantsCustomerDiscount ? `${c.customerDiscountPercentage}%` : "-"}</td>
                     <td>{c.grantsCommission ? (c.commissionPercentageOverride != null ? `${c.commissionPercentageOverride}% (override)` : "promoter rate") : "-"}</td>
-                    <td className="text-end">{c.usedCount}{c.maximumTotalUses != null ? ` / ${c.maximumTotalUses}` : ""}</td>
+                    <td className="tw:text-right">{c.usedCount}{c.maximumTotalUses != null ? ` / ${c.maximumTotalUses}` : ""}</td>
                     <td>{formatDateTime(c.startDate)}</td>
                     <td>{c.expiryDate ? formatDateTime(c.expiryDate) : "Never"}</td>
-                    <td>{c.effectiveStatus}</td>
-                    <td className="text-end">
-                      <div className="d-flex gap-1 justify-content-end">
-                        <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => startEdit(c)}>Edit</button>
-                        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => regenerate(c)}>Regenerate</button>
-                        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => changeStatus(c, c.status === "Active" ? "Inactive" : "Active")}>
+                    <td><StatusBadge status={c.effectiveStatus} /></td>
+                    <td className="tw:text-right">
+                      <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-1">
+                        <Button variant="secondary" onClick={() => startEdit(c)}>Edit</Button>
+                        <Button variant="secondary" onClick={() => regenerate(c)}>Regenerate</Button>
+                        <Button variant="secondary" onClick={() => changeStatus(c, c.status === "Active" ? "Inactive" : "Active")}>
                           {c.status === "Active" ? "Deactivate" : "Activate"}
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={9} className="text-muted">No promo codes match.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

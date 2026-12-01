@@ -2,6 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const PAYMENT_METHODS = ["BankTransfer", "EasyPaisa", "JazzCash", "Cash", "Other"];
@@ -113,58 +122,56 @@ export default function AdminPromoterPaymentsPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Promoter Payments</h1>
+      <PageHeader title="Promoter Payments" description="Settle payable commissions and track payment history." />
 
-      <div className="mb-4">
-        <label className="form-label small">Promoter</label>
-        <select
-          className="form-select form-select-sm w-auto"
+      <FormField label="Promoter" className="tw:mb-4 tw:max-w-xs">
+        <SelectInput
           value={promoterId}
           onChange={(e) => { setPromoterId(e.target.value); setPage(1); loadBalance(e.target.value); }}
         >
           <option value="">Choose a promoter...</option>
           {promoters.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </div>
+        </SelectInput>
+      </FormField>
 
-      {balanceError && <div className="alert alert-danger">{balanceError}</div>}
+      {balanceError && <ErrorState message={balanceError} />}
 
       {balance && (
-        <div className="border rounded p-3 mb-4">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h2 className="h6 mb-0">{balance.promoterName} - outstanding balance</h2>
-            <span className="fs-5 fw-semibold">{balance.outstandingBalance.toLocaleString()} PKR</span>
+        <Card className="tw:mb-6">
+          <div className="tw:mb-3 tw:flex tw:items-center tw:justify-between">
+            <h2 className="tw:text-sm tw:font-semibold tw:text-text-primary">{balance.promoterName} - outstanding balance</h2>
+            <span className="tw:text-lg tw:font-semibold tw:text-chocolate">{balance.outstandingBalance.toLocaleString()} PKR</span>
           </div>
 
-          {balance.payableCommissions.length === 0 && <p className="small text-muted mb-0">Nothing payable right now.</p>}
+          {balance.payableCommissions.length === 0 && <EmptyState message="Nothing payable right now." />}
 
           {balance.payableCommissions.length > 0 && (
             <>
-              <table className="table table-sm align-middle mb-3">
+              <DataTable>
                 <thead>
                   <tr>
                     <th />
                     <th>Order</th>
-                    <th className="text-end">Commission</th>
-                    <th className="text-end">Already paid</th>
-                    <th className="text-end">Remaining</th>
-                    <th className="text-end">Pay amount</th>
+                    <th className="tw:text-right">Commission</th>
+                    <th className="tw:text-right">Already paid</th>
+                    <th className="tw:text-right">Remaining</th>
+                    <th className="tw:text-right">Pay amount</th>
                   </tr>
                 </thead>
                 <tbody>
                   {balance.payableCommissions.map((c) => (
                     <tr key={c.commissionId}>
                       <td>
-                        <input type="checkbox" checked={c.commissionId in selected} onChange={() => toggleCommission(c)} />
+                        <input type="checkbox" className="tw:h-4 tw:w-4 tw:accent-gold" checked={c.commissionId in selected} onChange={() => toggleCommission(c)} />
                       </td>
                       <td>{c.orderNumber}</td>
-                      <td className="text-end">{c.commissionAmount.toLocaleString()}</td>
-                      <td className="text-end">{c.allocatedAmount.toLocaleString()}</td>
-                      <td className="text-end">{c.remainingAmount.toLocaleString()}</td>
-                      <td className="text-end" style={{ width: 120 }}>
-                        <input
+                      <td className="tw:text-right">{c.commissionAmount.toLocaleString()}</td>
+                      <td className="tw:text-right">{c.allocatedAmount.toLocaleString()}</td>
+                      <td className="tw:text-right">{c.remainingAmount.toLocaleString()}</td>
+                      <td className="tw:text-right">
+                        <TextInput
                           type="number" min="0.01" max={c.remainingAmount} step="0.01"
-                          className="form-control form-control-sm"
+                          className="tw:w-28"
                           disabled={!(c.commissionId in selected)}
                           value={selected[c.commissionId] ?? ""}
                           onChange={(e) => updateAmount(c.commissionId, e.target.value)}
@@ -173,52 +180,48 @@ export default function AdminPromoterPaymentsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
 
-              <form onSubmit={submitPayment} className="row g-2 align-items-end">
-                {formError && <div className="col-12"><div className="alert alert-danger py-2">{formError}</div></div>}
-                <div className="col-md-2">
-                  <label className="form-label small">Payment date</label>
-                  <input type="date" className="form-control form-control-sm" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
-                </div>
-                <div className="col-md-2">
-                  <label className="form-label small">Method</label>
-                  <select className="form-select form-select-sm" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+              <form onSubmit={submitPayment} className="tw:mt-3 tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-5 tw:md:items-end">
+                {formError && <div className="tw:col-span-2 tw:md:col-span-5"><Alert tone="danger">{formError}</Alert></div>}
+                <FormField label="Payment date">
+                  <TextInput type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+                </FormField>
+                <FormField label="Method">
+                  <SelectInput value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
                     {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                </div>
-                <div className="col-md-3">
-                  <label className="form-label small">Transaction reference (optional)</label>
-                  <input className="form-control form-control-sm" value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)} maxLength={100} />
-                </div>
-                <div className="col-md-3">
-                  <label className="form-label small">Remarks (optional)</label>
-                  <input className="form-control form-control-sm" value={remarks} onChange={(e) => setRemarks(e.target.value)} maxLength={1000} />
-                </div>
-                <div className="col-md-2">
-                  <button type="submit" className="btn btn-dark btn-sm w-100" disabled={busy || selectedTotal <= 0}>
-                    {busy ? "Saving..." : `Pay ${selectedTotal.toLocaleString()}`}
-                  </button>
-                </div>
+                  </SelectInput>
+                </FormField>
+                <FormField label="Transaction reference (optional)">
+                  <TextInput value={transactionReference} onChange={(e) => setTransactionReference(e.target.value)} maxLength={100} />
+                </FormField>
+                <FormField label="Remarks (optional)">
+                  <TextInput value={remarks} onChange={(e) => setRemarks(e.target.value)} maxLength={1000} />
+                </FormField>
+                <PrimaryButton type="submit" disabled={busy || selectedTotal <= 0} className="tw:w-full">
+                  {busy ? "Saving..." : `Pay ${selectedTotal.toLocaleString()}`}
+                </PrimaryButton>
               </form>
             </>
           )}
-        </div>
+        </Card>
       )}
 
-      <h2 className="h6 mb-2">Payment history</h2>
-      {listError && <div className="alert alert-danger">{listError}</div>}
-      {!result && !listError && <p>Loading...</p>}
+      <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Payment history</h2>
+      {listError && <ErrorState message={listError} />}
+      {!result && !listError && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive mb-2">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No payments recorded yet." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Reference</th>
                   <th>Promoter</th>
-                  <th className="text-end">Amount</th>
+                  <th className="tw:text-right">Amount</th>
                   <th>Method</th>
                   <th>Transaction ref</th>
                   <th>Date</th>
@@ -230,37 +233,32 @@ export default function AdminPromoterPaymentsPage() {
               <tbody>
                 {result.items.map((p) => (
                   <tr key={p.id}>
-                    <td className="font-monospace">{p.paymentReference}</td>
+                    <td className="tw:font-mono">{p.paymentReference}</td>
                     <td>{p.promoterName}</td>
-                    <td className="text-end">{p.totalPaymentAmount.toLocaleString()}</td>
+                    <td className="tw:text-right">{p.totalPaymentAmount.toLocaleString()}</td>
                     <td>{p.paymentMethod}</td>
                     <td>{p.transactionReference ?? "-"}</td>
                     <td>{formatDateTime(p.paymentDate)}</td>
                     <td>
-                      <span className={`badge ${p.status === "Voided" ? "text-bg-danger" : "text-bg-success"}`}>{p.status}</span>
-                      {p.remarks && <div className="small text-muted">{p.remarks}</div>}
+                      <StatusBadge status={p.status} tone={p.status === "Voided" ? "danger" : "success"} />
+                      {p.remarks && <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">{p.remarks}</div>}
                     </td>
-                    <td className="small">
+                    <td className="tw:text-xs">
                       {p.allocations.map((a) => (
                         <div key={a.commissionId}>{a.orderNumber}: {a.amount.toLocaleString()}</div>
                       ))}
                     </td>
-                    <td className="text-end">
+                    <td className="tw:text-right">
                       {p.status !== "Voided" && (
-                        <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => voidPayment(p)}>Void</button>
+                        <Button variant="outlineDanger" onClick={() => voidPayment(p)}>Void</Button>
                       )}
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={9} className="text-muted">No payments recorded yet.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

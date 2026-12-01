@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import FormField, { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import { DangerButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, EmptyState } from "@/components/admin/ui/States";
 
 function toDateInputValue(date) {
   return date.toISOString().slice(0, 10);
@@ -90,17 +96,15 @@ export default function ProductDiscountSection({ productId, productType, variant
 
   return (
     <section>
-      <h2 className="h6 mb-2">Discount</h2>
-      {error && <div className="alert alert-danger py-2 mb-2">{error}</div>}
+      <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Discount</h2>
+      {error && <Alert tone="danger" className="tw:mb-2">{error}</Alert>}
 
       {/* A plain div, not a <form> - this section lives inside ProductForm's own outer <form>,
           and nested <form> elements are invalid HTML and trigger a hydration error. */}
-      <div className="row g-2 align-items-end mb-3">
+      <div className="tw:mb-3 tw:grid tw:grid-cols-2 tw:gap-2 tw:md:grid-cols-12 tw:md:items-end">
         {isVariantProduct && (
-          <div className="col-md-3">
-            <label className="form-label small">Option</label>
-            <select
-              className="form-select form-select-sm"
+          <FormField label="Option" className="tw:md:col-span-3">
+            <SelectInput
               value={form.productVariantId}
               onChange={(e) => setForm((f) => ({ ...f, productVariantId: e.target.value }))}
             >
@@ -108,89 +112,79 @@ export default function ProductDiscountSection({ productId, productType, variant
               {activeVariants.map((v) => (
                 <option key={v.id} value={v.id}>{v.variantName}</option>
               ))}
-            </select>
-          </div>
+            </SelectInput>
+          </FormField>
         )}
-        <div className="col-md-2">
-          <label className="form-label small">Discount %</label>
-          <input
+        <FormField label="Discount %" className="tw:md:col-span-2">
+          <TextInput
             type="number" min="0.01" max="100" step="0.01"
-            className="form-control form-control-sm"
             value={form.discountPercentage}
             onChange={(e) => setForm((f) => ({ ...f, discountPercentage: e.target.value }))}
           />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label small">Start date</label>
-          <input
+        </FormField>
+        <FormField label="Start date" className="tw:md:col-span-3">
+          <TextInput
             type="date"
-            className="form-control form-control-sm"
             value={form.startDate}
             onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
           />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label small">End date</label>
-          <input
+        </FormField>
+        <FormField label="End date" className="tw:md:col-span-3">
+          <TextInput
             type="date"
-            className="form-control form-control-sm"
             value={form.endDate}
             onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
           />
-        </div>
-        <div className="col-md-auto">
-          <button type="button" onClick={submit} className="btn btn-outline-dark btn-sm" disabled={busy || (isVariantProduct && activeVariants.length === 0)}>
+        </FormField>
+        <div className="tw:md:col-span-1">
+          <SecondaryButton type="button" onClick={submit} disabled={busy || (isVariantProduct && activeVariants.length === 0)}>
             {busy ? "Saving..." : "Add discount"}
-          </button>
+          </SecondaryButton>
         </div>
         {isVariantProduct && activeVariants.length === 0 && (
-          <div className="col-12"><p className="small text-muted mb-0">Add and save at least one option first.</p></div>
+          <div className="tw:md:col-span-12"><p className="tw:text-sm tw:text-text-secondary">Add and save at least one option first.</p></div>
         )}
       </div>
 
-      {loading && <p className="small text-muted">Loading...</p>}
+      {loading && <LoadingState />}
 
       {!loading && discounts.length > 0 && (
-        <div className="table-responsive">
-          <table className="table table-sm align-middle">
-            <thead>
-              <tr>
-                <th>Option</th>
-                <th className="text-end">Original</th>
-                <th className="text-end">%</th>
-                <th className="text-end">Final</th>
-                <th>Start</th>
-                <th>End</th>
-                <th>Status</th>
-                <th>By</th>
-                <th />
+        <DataTable>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th className="tw:text-right">Original</th>
+              <th className="tw:text-right">%</th>
+              <th className="tw:text-right">Final</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Status</th>
+              <th>By</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {discounts.map((d) => (
+              <tr key={d.id}>
+                <td>{d.variantName ?? "Whole product"}</td>
+                <td className="tw:text-right">{d.originalPriceSnapshot}</td>
+                <td className="tw:text-right">{d.discountPercentage}%</td>
+                <td className="tw:text-right">{d.finalPriceSnapshot}</td>
+                <td>{formatDateTime(d.startDate)}</td>
+                <td>{formatDateTime(d.endDate)}</td>
+                <td><StatusBadge status={d.effectiveStatus} /></td>
+                <td>{d.createdByEmail ?? "-"}</td>
+                <td className="tw:text-right">
+                  {(d.effectiveStatus === "Active" || d.effectiveStatus === "Scheduled") && (
+                    <DangerButton type="button" onClick={() => cancelDiscount(d.id)}>Cancel</DangerButton>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {discounts.map((d) => (
-                <tr key={d.id}>
-                  <td>{d.variantName ?? "Whole product"}</td>
-                  <td className="text-end">{d.originalPriceSnapshot}</td>
-                  <td className="text-end">{d.discountPercentage}%</td>
-                  <td className="text-end">{d.finalPriceSnapshot}</td>
-                  <td>{formatDateTime(d.startDate)}</td>
-                  <td>{formatDateTime(d.endDate)}</td>
-                  <td>{d.effectiveStatus}</td>
-                  <td>{d.createdByEmail ?? "-"}</td>
-                  <td className="text-end">
-                    {(d.effectiveStatus === "Active" || d.effectiveStatus === "Scheduled") && (
-                      <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => cancelDiscount(d.id)}>
-                        Cancel
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
       )}
-      {!loading && discounts.length === 0 && <p className="small text-muted mb-0">No discounts yet.</p>}
+      {!loading && discounts.length === 0 && <EmptyState message="No discounts yet." />}
     </section>
   );
 }

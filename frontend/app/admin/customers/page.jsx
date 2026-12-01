@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import { TextInput } from "@/components/admin/ui/FormField";
+import Button, { SecondaryButton } from "@/components/admin/ui/Button";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 
@@ -41,47 +48,51 @@ export default function AdminCustomersPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Customers</h1>
+      <PageHeader title="Customers" description="Registered storefront accounts." />
 
-      <form onSubmit={applySearch} className="d-flex gap-2 mb-3">
-        <input className="form-control form-control-sm" placeholder="Email or name" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+      <form onSubmit={applySearch} className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <TextInput className="tw:max-w-xs" placeholder="Email or name" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SecondaryButton type="submit">Search</SecondaryButton>
       </form>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No customers match." />
+          ) : (
+            <DataTable>
               <thead>
-                <tr><th>Email</th><th>Name</th><th className="text-end">Orders</th><th>Joined</th><th>Status</th><th /></tr>
+                <tr>
+                  <th>Email</th>
+                  <th>Name</th>
+                  <th className="tw:text-right">Orders</th>
+                  <th>Joined</th>
+                  <th>Status</th>
+                  <th />
+                </tr>
               </thead>
               <tbody>
                 {result.items.map((c) => (
                   <tr key={c.id}>
                     <td>{c.email}</td>
                     <td>{c.firstName} {c.lastName}</td>
-                    <td className="text-end">{c.orderCount}</td>
+                    <td className="tw:text-right">{c.orderCount}</td>
                     <td>{formatDateTime(c.createdAt)}</td>
-                    <td>{c.isActive ? "Active" : "Deactivated"}</td>
-                    <td className="text-end">
-                      <button className={`btn btn-sm ${c.isActive ? "btn-outline-danger" : "btn-outline-success"}`} onClick={() => toggle(c)}>
+                    <td><StatusBadge status={c.isActive ? "Active" : "Deactivated"} /></td>
+                    <td className="tw:text-right">
+                      <Button variant={c.isActive ? "outlineDanger" : "outlineSuccess"} onClick={() => toggle(c)}>
                         {c.isActive ? "Deactivate" : "Activate"}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={6} className="text-muted">No customers match.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

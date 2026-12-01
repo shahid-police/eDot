@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# generated at build time by `npm run admin:css` (invoked automatically by dev/build)
+/public/css/admin-tailwind.generated.css
+
 # production
 /build
 

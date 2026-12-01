@@ -4,22 +4,25 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminRequest } from "@/lib/admin/api";
 import { formatPrice } from "@/lib/format/price";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 
-const PREFERENCE_BADGE_STYLES = {
-  Budget: { background: "#e6f4ea", color: "#1e7e34" },
-  Premium: { background: "#e3eefc", color: "#1a5fb4" },
-  Luxury: { background: "#f8ecd4", color: "#8a6d1d" },
+const PREFERENCE_TONE = {
+  Budget: "tw:bg-admin-success/10 tw:text-admin-success",
+  Premium: "tw:bg-admin-info/10 tw:text-admin-info",
+  Luxury: "tw:bg-gold/15 tw:text-chocolate",
 };
 
 function ShoppingPreferenceBadge({ value }) {
-  const style = value ? PREFERENCE_BADGE_STYLES[value] : { background: "#f1f1f1", color: "#777" };
+  const tone = value ? PREFERENCE_TONE[value] : "tw:bg-text-secondary/10 tw:text-text-secondary";
   return (
-    <span
-      className="badge rounded-pill"
-      style={{ ...style, fontWeight: 500 }}
-    >
+    <span className={`tw:inline-flex tw:items-center tw:rounded-full tw:px-2.5 tw:py-0.5 tw:text-xs tw:font-medium ${tone}`}>
       {value || "Unassigned"}
     </span>
   );
@@ -64,11 +67,17 @@ export default function AdminProductsPage() {
     }
   }
 
-  function SortableHeader({ column, children, className = "" }) {
+  function SortableHeader({ column, children, align }) {
     const active = sortBy === column;
     const arrow = active ? (sortDescending ? " ↓" : " ↑") : "";
     return (
-      <th className={className} role="button" onClick={() => toggleSort(column)} style={{ cursor: "pointer", userSelect: "none" }}>
+      <th
+        role="button"
+        tabIndex={0}
+        onClick={() => toggleSort(column)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggleSort(column)}
+        className={`tw:cursor-pointer tw:select-none tw:hover:text-text-primary ${align === "right" ? "tw:text-right" : ""}`}
+      >
         {children}{arrow}
       </th>
     );
@@ -87,95 +96,85 @@ export default function AdminProductsPage() {
     };
   }
 
+  const hasFilters = categoryId || productType || isActive || shoppingPreference || query || sortBy;
   const totalPages = result ? Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE)) : 1;
 
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h4 mb-0">Products</h1>
-        <Link href="/admin/products/new" className="btn btn-dark btn-sm">New product</Link>
-      </div>
+      <PageHeader
+        title="Products"
+        description="Manage the catalog shown on the storefront."
+        actions={
+          <Link href="/admin/products/new">
+            <PrimaryButton>New product</PrimaryButton>
+          </Link>
+        }
+      />
 
-      <form onSubmit={applySearch} className="d-flex flex-wrap gap-2 mb-3">
-        <input
-          className="form-control form-control-sm"
-          style={{ maxWidth: 320 }}
+      <form onSubmit={applySearch} className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <TextInput
+          className="tw:max-w-xs"
           placeholder="Search name, SKU or slug"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+        <SecondaryButton type="submit">Search</SecondaryButton>
 
-        <select
-          className="form-select form-select-sm w-auto"
-          value={categoryId}
-          onChange={(e) => resetFilterPage(setCategoryId)(e.target.value)}
-        >
+        <SelectInput className="tw:w-auto" value={categoryId} onChange={(e) => resetFilterPage(setCategoryId)(e.target.value)}>
           <option value="">All categories</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        </SelectInput>
 
-        <select
-          className="form-select form-select-sm w-auto"
-          value={productType}
-          onChange={(e) => resetFilterPage(setProductType)(e.target.value)}
-        >
+        <SelectInput className="tw:w-auto" value={productType} onChange={(e) => resetFilterPage(setProductType)(e.target.value)}>
           <option value="">All types</option>
           <option value="Simple">Simple</option>
           <option value="Variant">Variant</option>
-        </select>
+        </SelectInput>
 
-        <select
-          className="form-select form-select-sm w-auto"
-          value={isActive}
-          onChange={(e) => resetFilterPage(setIsActive)(e.target.value)}
-        >
+        <SelectInput className="tw:w-auto" value={isActive} onChange={(e) => resetFilterPage(setIsActive)(e.target.value)}>
           <option value="">Active + Inactive</option>
           <option value="true">Active only</option>
           <option value="false">Inactive only</option>
-        </select>
+        </SelectInput>
 
-        <select
-          className="form-select form-select-sm w-auto"
-          value={shoppingPreference}
-          onChange={(e) => resetFilterPage(setShoppingPreference)(e.target.value)}
-        >
+        <SelectInput className="tw:w-auto" value={shoppingPreference} onChange={(e) => resetFilterPage(setShoppingPreference)(e.target.value)}>
           <option value="">All preferences</option>
           <option value="Budget">Budget</option>
           <option value="Premium">Premium</option>
           <option value="Luxury">Luxury</option>
           <option value="Unassigned">Unassigned</option>
-        </select>
+        </SelectInput>
 
-        {(categoryId || productType || isActive || shoppingPreference || query || sortBy) && (
-          <button
+        {hasFilters && (
+          <SecondaryButton
             type="button"
-            className="btn btn-outline-secondary btn-sm"
             onClick={() => {
               setSearch(""); setQuery(""); setCategoryId(""); setProductType(""); setIsActive("");
               setShoppingPreference(""); setSortBy(""); setSortDescending(false); setPage(1);
             }}
           >
             Clear filters
-          </button>
+          </SecondaryButton>
         )}
       </form>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No products found." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <SortableHeader column="sku">SKU</SortableHeader>
                   <SortableHeader column="name">Name</SortableHeader>
                   <SortableHeader column="category">Category</SortableHeader>
                   <SortableHeader column="type">Type</SortableHeader>
-                  <SortableHeader column="price" className="text-end">Price</SortableHeader>
-                  <SortableHeader column="stock" className="text-end">Stock</SortableHeader>
+                  <SortableHeader column="price" align="right">Price</SortableHeader>
+                  <SortableHeader column="stock" align="right">Stock</SortableHeader>
                   <SortableHeader column="active">Active</SortableHeader>
                   <th>Preference</th>
                 </tr>
@@ -183,27 +182,24 @@ export default function AdminProductsPage() {
               <tbody>
                 {result.items.map((p) => (
                   <tr key={p.id}>
-                    <td><Link href={`/admin/products/${p.id}`}>{p.sku}</Link></td>
+                    <td>
+                      <Link href={`/admin/products/${p.id}`} className="tw:font-medium tw:text-chocolate tw:hover:underline">
+                        {p.sku}
+                      </Link>
+                    </td>
                     <td>{p.name}</td>
                     <td>{p.categoryName}</td>
                     <td>{p.productType}</td>
-                    <td className="text-end">{formatPrice(p.salePrice ?? p.price)}</td>
-                    <td className="text-end">{p.productType === "Variant" ? "per option" : p.stockQuantity}</td>
+                    <td className="tw:text-right">{formatPrice(p.salePrice ?? p.price)}</td>
+                    <td className="tw:text-right">{p.productType === "Variant" ? "per option" : p.stockQuantity}</td>
                     <td>{p.isActive ? "Yes" : "No"}</td>
                     <td><ShoppingPreferenceBadge value={p.shoppingPreference} /></td>
                   </tr>
                 ))}
-                {result.items.length === 0 && (
-                  <tr><td colSpan={8} className="text-muted">No products found.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

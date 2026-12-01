@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ProductForm, { fromApi } from "@/components/admin/ProductForm";
 import { adminRequest } from "@/lib/admin/api";
+import { LoadingState, ErrorState } from "@/components/admin/ui/States";
 
 export default function EditProductPage() {
   const { id } = useParams();
@@ -18,8 +19,8 @@ export default function EditProductPage() {
     return () => { active = false; };
   }, [id]);
 
-  if (error) return <div className="alert alert-danger">{error}</div>;
-  if (!product) return <p>Loading...</p>;
+  if (error) return <ErrorState message={error} />;
+  if (!product) return <LoadingState />;
 
   return <ProductForm key={product.id} productId={product.id} initial={fromApi(product)} />;
 }

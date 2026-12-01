@@ -4,6 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime, ORDER_STATUSES } from "@/lib/admin/api";
 import { formatPrice } from "@/lib/format/price";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import { SecondaryButton } from "@/components/admin/ui/Button";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 
@@ -33,26 +40,28 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Orders</h1>
+      <PageHeader title="Orders" description="All storefront orders, guest and registered." />
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <form onSubmit={applySearch} className="d-flex gap-2">
-          <input className="form-control form-control-sm" placeholder="Order number, email or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+        </SelectInput>
+        <form onSubmit={applySearch} className="tw:flex tw:gap-2">
+          <TextInput className="tw:max-w-xs" placeholder="Order number, email or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SecondaryButton type="submit">Search</SecondaryButton>
         </form>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No orders match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Order</th>
@@ -60,31 +69,24 @@ export default function AdminOrdersPage() {
                   <th>Customer</th>
                   <th>Status</th>
                   <th>Payment</th>
-                  <th className="text-end">Total</th>
+                  <th className="tw:text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {result.items.map((o) => (
                   <tr key={o.id}>
-                    <td><Link href={`/admin/orders/${o.id}`}>{o.orderNumber}</Link></td>
+                    <td><Link href={`/admin/orders/${o.id}`} className="tw:font-medium tw:text-chocolate tw:hover:underline">{o.orderNumber}</Link></td>
                     <td>{formatDateTime(o.createdAt)}</td>
                     <td>{o.email}</td>
-                    <td>{o.status}</td>
-                    <td>{o.paymentStatus}</td>
-                    <td className="text-end">{formatPrice(o.grandTotal)}</td>
+                    <td><StatusBadge status={o.status} /></td>
+                    <td><StatusBadge status={o.paymentStatus} /></td>
+                    <td className="tw:text-right">{formatPrice(o.grandTotal)}</td>
                   </tr>
                 ))}
-                {result.items.length === 0 && (
-                  <tr><td colSpan={6} className="text-muted">No orders match.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

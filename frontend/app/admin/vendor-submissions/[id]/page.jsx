@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { adminRequest, adminDownload, formatDateTime, getAdminToken } from "@/lib/admin/api";
+import { SelectInput } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState } from "@/components/admin/ui/States";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_ADMIN_API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5071";
@@ -61,8 +66,8 @@ export default function AdminVendorSubmissionDetailPage() {
   const imageIds = (submission?.images ?? []).map((i) => i.id);
   const previewUrls = usePrivateImageUrls(id, imageIds);
 
-  if (error) return <div className="alert alert-danger">{error}</div>;
-  if (!submission) return <p>Loading...</p>;
+  if (error) return <ErrorState message={error} />;
+  if (!submission) return <LoadingState />;
 
   async function approve() {
     setBusy(true);
@@ -130,66 +135,67 @@ export default function AdminVendorSubmissionDetailPage() {
   }
 
   return (
-    <div style={{ maxWidth: 760 }}>
-      <h1 className="h4 mb-1">{submission.productName}</h1>
-      <p className="text-muted mb-3">
+    <div className="tw:max-w-3xl">
+      <h1 className="tw:mb-1 tw:text-xl tw:font-semibold tw:text-text-primary">{submission.productName}</h1>
+      <p className="tw:mb-2 tw:text-sm tw:text-text-secondary">
         {submission.shopName} ({submission.vendorCode}) &middot; {submission.categoryName} &middot; Wholesale {submission.wholesalePrice}
         {" "}&middot; Vendor code <code>{submission.vendorProductCode}</code>
       </p>
-      <p className="text-muted mb-3">
-        Status: <strong>{submission.status}</strong> &middot; Submitted {formatDateTime(submission.submittedAt)}
-        {submission.productSku && <> &middot; Linked SKU <code>{submission.productSku}</code></>}
+      <p className="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:text-sm tw:text-text-secondary">
+        <StatusBadge status={submission.status} />
+        <span>Submitted {formatDateTime(submission.submittedAt)}</span>
+        {submission.productSku && <>&middot; Linked SKU <code>{submission.productSku}</code></>}
       </p>
 
-      {notice && <div className="alert alert-success py-2">{notice}</div>}
-      {error && <div className="alert alert-danger py-2">{error}</div>}
+      {notice && <Alert tone="success" className="tw:mb-3">{notice}</Alert>}
+      {error && <Alert tone="danger" className="tw:mb-3">{error}</Alert>}
 
       {submission.status === "PendingApproval" && (
-        <div className="d-flex flex-wrap gap-2 mb-4">
-          <button className="btn btn-success btn-sm" disabled={busy} onClick={approve}>Approve</button>
-          <button className="btn btn-outline-warning btn-sm" disabled={busy} onClick={returnForCorrection}>Return for correction</button>
-          <button className="btn btn-outline-danger btn-sm" disabled={busy} onClick={reject}>Reject</button>
+        <div className="tw:mb-4 tw:flex tw:flex-wrap tw:gap-2">
+          <Button variant="success" disabled={busy} onClick={approve}>Approve</Button>
+          <Button variant="outlineWarning" disabled={busy} onClick={returnForCorrection}>Return for correction</Button>
+          <Button variant="outlineDanger" disabled={busy} onClick={reject}>Reject</Button>
         </div>
       )}
 
       {submission.productId && (
-        <div className="alert alert-info">
+        <Alert tone="info" className="tw:mb-4">
           A draft product was created automatically for this submission:{" "}
-          <Link href={`/admin/products/${submission.productId}`}>{submission.productSku}</Link> (currently hidden).
+          <Link href={`/admin/products/${submission.productId}`} className="tw:font-medium tw:underline">{submission.productSku}</Link> (currently hidden).
           Open it to set pricing, description, and other attributes, use &quot;Publish&quot; below on any image you
-          want to make public, then activate the product when it's ready to go live.
-        </div>
+          want to make public, then activate the product when it&apos;s ready to go live.
+        </Alert>
       )}
 
-      <h2 className="h6">Vendor's original images</h2>
-      <div className="d-flex flex-wrap gap-3">
+      <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Vendor&apos;s original images</h2>
+      <div className="tw:flex tw:flex-wrap tw:gap-3">
         {submission.images.map((img) => (
-          <div key={img.id} className="border rounded p-2" style={{ width: 160 }}>
+          <div key={img.id} className="tw:w-40 tw:rounded-md tw:border tw:border-admin-border tw:bg-admin-white tw:p-2">
             {previewUrls[img.id] ? (
-              <img src={previewUrls[img.id]} alt="" width={144} height={180} className="d-block mb-2" style={{ objectFit: "cover" }} />
+              <img src={previewUrls[img.id]} alt="" width={144} height={180} className="tw:mb-2 tw:block tw:h-[180px] tw:w-full tw:rounded tw:object-cover" />
             ) : (
-              <div className="bg-light d-flex align-items-center justify-content-center mb-2" style={{ width: 144, height: 180 }}>
-                <span className="small text-muted">Loading...</span>
+              <div className="tw:mb-2 tw:flex tw:h-[180px] tw:w-full tw:items-center tw:justify-center tw:rounded tw:bg-ivory">
+                <span className="tw:text-xs tw:text-text-secondary">Loading...</span>
               </div>
             )}
-            <select
-              className="form-select form-select-sm mb-2"
+            <SelectInput
+              className="tw:mb-2"
               value={imageTypeChoice[img.id] || "Gallery"}
               onChange={(e) => setImageTypeChoice({ ...imageTypeChoice, [img.id]: e.target.value })}
             >
               <option value="Primary">Primary</option>
               <option value="Hover">Hover</option>
               <option value="Gallery">Gallery</option>
-            </select>
-            <div className="d-grid gap-1">
-              <button className="btn btn-dark btn-sm" disabled={busy || !submission.productId} onClick={() => publishImage(img.id)}>
+            </SelectInput>
+            <div className="tw:flex tw:flex-col tw:gap-1">
+              <PrimaryButton disabled={busy || !submission.productId} onClick={() => publishImage(img.id)}>
                 Use as product image
-              </button>
-              <button className="btn btn-outline-secondary btn-sm" onClick={() => downloadImage(img.id)}>Download</button>
+              </PrimaryButton>
+              <SecondaryButton onClick={() => downloadImage(img.id)}>Download</SecondaryButton>
             </div>
           </div>
         ))}
-        {submission.images.length === 0 && <p className="text-muted">No images uploaded.</p>}
+        {submission.images.length === 0 && <p className="tw:text-sm tw:text-text-secondary">No images uploaded.</p>}
       </div>
     </div>
   );

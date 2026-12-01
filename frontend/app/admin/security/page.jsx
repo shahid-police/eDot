@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton, SecondaryButton, DangerButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import { LoadingState } from "@/components/admin/ui/States";
 
 export default function AdminSecurityPage() {
   const [status, setStatus] = useState(null);
@@ -82,63 +88,46 @@ export default function AdminSecurityPage() {
   }
 
   return (
-    <div style={{ maxWidth: 480 }}>
-      <h1 className="h4 mb-3">Security</h1>
-      {error && <div className="alert alert-danger py-2">{error}</div>}
+    <div className="tw:max-w-md">
+      <PageHeader title="Security" description="Two-factor authentication for your own admin account." />
+      {error && <Alert tone="danger" className="tw:mb-3">{error}</Alert>}
 
-      {!status && !error && <p>Loading...</p>}
+      {!status && !error && <LoadingState />}
 
       {status && !enrolling && !disabling && (
-        <div className="card">
-          <div className="card-body d-flex align-items-center justify-content-between">
+        <Card>
+          <div className="tw:flex tw:items-center tw:justify-between">
             <div>
-              <div className="fw-medium">Two-factor authentication</div>
-              <div className="small text-muted">
+              <div className="tw:text-sm tw:font-medium tw:text-text-primary">Two-factor authentication</div>
+              <div className="tw:text-xs tw:text-text-secondary">
                 {status.enabled ? "Enabled - a code is required at sign-in." : "Not enabled."}
               </div>
             </div>
             {status.enabled ? (
-              <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => setDisabling(true)}>
-                Disable
-              </button>
+              <DangerButton onClick={() => setDisabling(true)}>Disable</DangerButton>
             ) : (
-              <button type="button" className="btn btn-dark btn-sm" onClick={() => setEnrolling(true)}>
-                Enable
-              </button>
+              <PrimaryButton onClick={() => setEnrolling(true)}>Enable</PrimaryButton>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {enrolling && !enrollment && (
-        <form onSubmit={startEnrollment} className="vstack gap-3">
-          <p className="text-muted small">Confirm your password to start enrollment.</p>
-          <div>
-            <label className="form-label" htmlFor="enroll-password">Password</label>
-            <input
-              id="enroll-password"
-              type="password"
-              className="form-control"
-              value={enrollPassword}
-              onChange={(e) => setEnrollPassword(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-dark" disabled={busy}>
-              {busy ? "Starting..." : "Continue"}
-            </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={resetEnrollment}>
-              Cancel
-            </button>
+        <form onSubmit={startEnrollment} className="tw:flex tw:flex-col tw:gap-3">
+          <p className="tw:text-sm tw:text-text-secondary">Confirm your password to start enrollment.</p>
+          <FormField label="Password" htmlFor="enroll-password">
+            <TextInput id="enroll-password" type="password" value={enrollPassword} onChange={(e) => setEnrollPassword(e.target.value)} autoFocus required />
+          </FormField>
+          <div className="tw:flex tw:gap-2">
+            <PrimaryButton type="submit" disabled={busy}>{busy ? "Starting..." : "Continue"}</PrimaryButton>
+            <SecondaryButton type="button" onClick={resetEnrollment}>Cancel</SecondaryButton>
           </div>
         </form>
       )}
 
       {enrollment && (
-        <form onSubmit={confirmEnrollment} className="vstack gap-3">
-          <p className="text-muted small mb-1">
+        <form onSubmit={confirmEnrollment} className="tw:flex tw:flex-col tw:gap-3">
+          <p className="tw:text-sm tw:text-text-secondary">
             Scan this with Google Authenticator (or any TOTP app), then enter the 6-digit code it shows.
           </p>
           <img
@@ -146,75 +135,45 @@ export default function AdminSecurityPage() {
             alt="Two-factor QR code"
             width={200}
             height={200}
-            className="border rounded p-2"
+            className="tw:rounded-md tw:border tw:border-admin-border tw:p-2"
           />
           <details>
-            <summary className="small text-muted" style={{ cursor: "pointer" }}>Can&apos;t scan? Enter manually</summary>
-            <code className="d-block mt-2 p-2 bg-light rounded small" style={{ wordBreak: "break-all" }}>
+            <summary className="tw:cursor-pointer tw:text-sm tw:text-text-secondary">Can&apos;t scan? Enter manually</summary>
+            <code className="tw:mt-2 tw:block tw:break-all tw:rounded-md tw:bg-ivory tw:p-2 tw:text-sm">
               {enrollment.manualEntryKey}
             </code>
           </details>
-          <div>
-            <label className="form-label" htmlFor="enroll-code">Authentication code</label>
-            <input
-              id="enroll-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              className="form-control"
-              value={enrollCode}
-              onChange={(e) => setEnrollCode(e.target.value.replace(/\D/g, ""))}
-              required
+          <FormField label="Authentication code" htmlFor="enroll-code">
+            <TextInput
+              id="enroll-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+              value={enrollCode} onChange={(e) => setEnrollCode(e.target.value.replace(/\D/g, ""))} required
             />
-          </div>
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-dark" disabled={busy || enrollCode.length !== 6}>
-              {busy ? "Activating..." : "Activate"}
-            </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={resetEnrollment}>
-              Cancel
-            </button>
+          </FormField>
+          <div className="tw:flex tw:gap-2">
+            <PrimaryButton type="submit" disabled={busy || enrollCode.length !== 6}>{busy ? "Activating..." : "Activate"}</PrimaryButton>
+            <SecondaryButton type="button" onClick={resetEnrollment}>Cancel</SecondaryButton>
           </div>
         </form>
       )}
 
       {disabling && (
-        <form onSubmit={submitDisable} className="vstack gap-3">
-          <p className="text-muted small">Confirm your password and a current authentication code to disable two-factor authentication.</p>
-          <div>
-            <label className="form-label" htmlFor="disable-password">Password</label>
-            <input
-              id="disable-password"
-              type="password"
-              className="form-control"
-              value={disablePassword}
-              onChange={(e) => setDisablePassword(e.target.value)}
-              autoFocus
-              required
+        <form onSubmit={submitDisable} className="tw:flex tw:flex-col tw:gap-3">
+          <p className="tw:text-sm tw:text-text-secondary">Confirm your password and a current authentication code to disable two-factor authentication.</p>
+          <FormField label="Password" htmlFor="disable-password">
+            <TextInput id="disable-password" type="password" value={disablePassword} onChange={(e) => setDisablePassword(e.target.value)} autoFocus required />
+          </FormField>
+          <FormField label="Authentication code" htmlFor="disable-code">
+            <TextInput
+              id="disable-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+              value={disableCode} onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))} required
             />
-          </div>
-          <div>
-            <label className="form-label" htmlFor="disable-code">Authentication code</label>
-            <input
-              id="disable-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              className="form-control"
-              value={disableCode}
-              onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))}
-              required
-            />
-          </div>
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-outline-danger" disabled={busy || disableCode.length !== 6}>
+          </FormField>
+          <div className="tw:flex tw:gap-2">
+            <DangerButton type="submit" disabled={busy || disableCode.length !== 6}>
               {busy ? "Disabling..." : "Disable two-factor authentication"}
-            </button>
-            <button
+            </DangerButton>
+            <SecondaryButton
               type="button"
-              className="btn btn-outline-secondary"
               onClick={() => {
                 setDisabling(false);
                 setDisablePassword("");
@@ -222,7 +181,7 @@ export default function AdminSecurityPage() {
               }}
             >
               Cancel
-            </button>
+            </SecondaryButton>
           </div>
         </form>
       )}

@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import { SecondaryButton } from "@/components/admin/ui/Button";
+import Button from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const STATUSES = ["Active", "Suspended", "Deactivated"];
 
@@ -23,8 +29,8 @@ export default function AdminVendorDetailPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  if (error) return <div className="alert alert-danger">{error}</div>;
-  if (!vendor) return <p>Loading...</p>;
+  if (error) return <ErrorState message={error} />;
+  if (!vendor) return <LoadingState />;
 
   async function setStatus(status) {
     setBusy(true);
@@ -53,62 +59,71 @@ export default function AdminVendorDetailPage() {
     }
   }
 
+  const fields = [
+    ["Contact", vendor.contactPerson],
+    ["Phone", vendor.phone],
+    ["Address", vendor.address ?? "-"],
+    ["City", vendor.city ?? "-"],
+    ["Remarks", vendor.adminRemarks ?? "-"],
+  ];
+
   return (
     <div>
-      <h1 className="h4 mb-1">{vendor.shopName}</h1>
-      <p className="text-muted mb-3">
+      <h1 className="tw:mb-1 tw:text-xl tw:font-semibold tw:text-text-primary">{vendor.shopName}</h1>
+      <p className="tw:mb-4 tw:text-sm tw:text-text-secondary">
         Code <code>{vendor.vendorCode}</code> &middot; {vendor.email} &middot; Created {formatDateTime(vendor.createdAt)}
       </p>
 
-      <div className="row g-4">
-        <div className="col-md-5">
-          <h2 className="h6">Profile</h2>
-          <dl className="row small">
-            <dt className="col-5">Contact</dt><dd className="col-7">{vendor.contactPerson}</dd>
-            <dt className="col-5">Phone</dt><dd className="col-7">{vendor.phone}</dd>
-            <dt className="col-5">Address</dt><dd className="col-7">{vendor.address ?? "-"}</dd>
-            <dt className="col-5">City</dt><dd className="col-7">{vendor.city ?? "-"}</dd>
-            <dt className="col-5">Status</dt><dd className="col-7">{vendor.status}</dd>
-            <dt className="col-5">Remarks</dt><dd className="col-7">{vendor.adminRemarks ?? "-"}</dd>
+      <div className="tw:grid tw:grid-cols-1 tw:gap-6 tw:md:grid-cols-12">
+        <div className="tw:md:col-span-5">
+          <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Profile</h2>
+          <dl className="tw:mb-4 tw:text-sm">
+            {fields.map(([label, value]) => (
+              <div key={label} className="tw:flex tw:gap-2 tw:border-b tw:border-admin-border tw:py-1.5 tw:last:border-b-0">
+                <dt className="tw:w-28 tw:flex-shrink-0 tw:text-text-secondary">{label}</dt>
+                <dd className="tw:text-text-primary">{value}</dd>
+              </div>
+            ))}
+            <div className="tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-admin-border tw:py-1.5">
+              <dt className="tw:w-28 tw:flex-shrink-0 tw:text-text-secondary">Status</dt>
+              <dd><StatusBadge status={vendor.status} /></dd>
+            </div>
           </dl>
 
-          {notice && <div className="alert alert-success py-2">{notice}</div>}
+          {notice && <Alert tone="success" className="tw:mb-3">{notice}</Alert>}
           {resetPassword && (
-            <div className="alert alert-success py-2">
+            <Alert tone="success" className="tw:mb-3">
               New temporary password (communicate securely - shown once): <code>{resetPassword}</code>
-            </div>
+            </Alert>
           )}
 
-          <div className="d-flex flex-wrap gap-2 mb-2">
+          <div className="tw:mb-2 tw:flex tw:flex-wrap tw:gap-2">
             {STATUSES.filter((s) => s !== vendor.status).map((s) => (
-              <button key={s} className="btn btn-outline-dark btn-sm" disabled={busy} onClick={() => setStatus(s)}>
-                Set {s}
-              </button>
+              <Button key={s} variant="secondary" disabled={busy} onClick={() => setStatus(s)}>Set {s}</Button>
             ))}
           </div>
-          <button className="btn btn-outline-secondary btn-sm" disabled={busy} onClick={resetCredentials}>
-            Reset credentials
-          </button>
+          <SecondaryButton disabled={busy} onClick={resetCredentials}>Reset credentials</SecondaryButton>
         </div>
 
-        <div className="col-md-7">
-          <h2 className="h6">Submissions</h2>
+        <div className="tw:md:col-span-7">
+          <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Submissions</h2>
           {submissions && (
-            <table className="table table-sm align-middle">
-              <thead><tr><th>Product</th><th>Status</th><th>Submitted</th></tr></thead>
-              <tbody>
-                {submissions.items.map((s) => (
-                  <tr key={s.id}>
-                    <td><Link href={`/admin/vendor-submissions/${s.id}`}>{s.productName}</Link></td>
-                    <td>{s.status}</td>
-                    <td>{formatDateTime(s.submittedAt)}</td>
-                  </tr>
-                ))}
-                {submissions.items.length === 0 && (
-                  <tr><td colSpan={3} className="text-muted">No submissions yet.</td></tr>
-                )}
-              </tbody>
-            </table>
+            submissions.items.length === 0 ? (
+              <EmptyState message="No submissions yet." />
+            ) : (
+              <DataTable>
+                <thead><tr><th>Product</th><th>Status</th><th>Submitted</th></tr></thead>
+                <tbody>
+                  {submissions.items.map((s) => (
+                    <tr key={s.id}>
+                      <td><Link href={`/admin/vendor-submissions/${s.id}`} className="tw:font-medium tw:text-chocolate tw:hover:underline">{s.productName}</Link></td>
+                      <td><StatusBadge status={s.status} /></td>
+                      <td>{formatDateTime(s.submittedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            )
           )}
         </div>
       </div>

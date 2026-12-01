@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminRequest, adminUpload } from "@/lib/admin/api";
+import FormField, { TextInput, Textarea, SelectInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton, DangerButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
 
 const EMPTY_VIDEO = {
   title: "",
@@ -182,43 +185,37 @@ export default function NoShopVideoForm({ videoId = null, initial = null }) {
   const displayThumbnail = form.thumbnailUrl ?? previewThumbnailFromYouTube;
 
   return (
-    <form onSubmit={submit} className="vstack gap-4">
-      <div className="d-flex align-items-center gap-3">
-        <h1 className="h4 mb-0">{isNew ? "New video" : `Edit ${form.title}`}</h1>
-        <Link href="/admin/noshop-videos" className="small">Back to videos</Link>
+    <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-6">
+      <div className="tw:flex tw:items-center tw:gap-3">
+        <h1 className="tw:text-xl tw:font-semibold tw:text-text-primary">{isNew ? "New video" : `Edit ${form.title}`}</h1>
+        <Link href="/admin/noshop-videos" className="tw:text-sm tw:text-text-secondary tw:hover:text-chocolate tw:hover:underline">Back to videos</Link>
       </div>
 
-      {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
-      {message && <div className="alert alert-success py-2 mb-0">{message}</div>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {message && <Alert tone="success">{message}</Alert>}
 
-      <section className="row g-3">
-        <div className="col-md-8">
-          <label className="form-label">Title</label>
-          <input className="form-control" value={form.title} onChange={(e) => updateTitle(e.target.value)} required maxLength={300} />
-        </div>
-        <div className="col-md-4">
-          <label className="form-label">Category</label>
-          <select className="form-select" value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)} required>
+      <section className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-12">
+        <FormField label="Title" className="tw:md:col-span-8">
+          <TextInput value={form.title} onChange={(e) => updateTitle(e.target.value)} required maxLength={300} />
+        </FormField>
+        <FormField label="Category" className="tw:md:col-span-4">
+          <SelectInput value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)} required>
             <option value="">Choose...</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </select>
-        </div>
-        <div className="col-12">
-          <label className="form-label">Slug</label>
-          <input
-            className="form-control"
+          </SelectInput>
+        </FormField>
+        <FormField label="Slug" className="tw:md:col-span-12">
+          <TextInput
             value={form.slug}
             onChange={(e) => { setSlugTouched(true); update("slug", e.target.value); }}
             required
             maxLength={320}
           />
-        </div>
-        <div className="col-12">
-          <label className="form-label">YouTube URL</label>
-          <input
-            className="form-control"
+        </FormField>
+        <FormField label="YouTube URL" className="tw:md:col-span-12">
+          <TextInput
             value={form.youTubeUrl}
             onChange={(e) => update("youTubeUrl", e.target.value)}
             required
@@ -226,28 +223,26 @@ export default function NoShopVideoForm({ videoId = null, initial = null }) {
             placeholder="https://www.youtube.com/watch?v=... or youtu.be/... or /shorts/..."
           />
           {form.youTubeUrl && !previewId && (
-            <div className="form-text text-danger">This doesn&apos;t look like a valid YouTube URL or video ID yet.</div>
+            <div className="tw:text-xs tw:text-admin-danger">This doesn&apos;t look like a valid YouTube URL or video ID yet.</div>
           )}
-        </div>
-        <div className="col-12">
-          <label className="form-label">Description</label>
-          <textarea className="form-control" rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={1000} />
-        </div>
+        </FormField>
+        <FormField label="Description" className="tw:md:col-span-12">
+          <Textarea rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={1000} />
+        </FormField>
       </section>
 
       {displayThumbnail && (
         <section>
-          <h2 className="h6 mb-2">Thumbnail</h2>
-          {thumbnailError && <div className="alert alert-danger py-2 mb-2">{thumbnailError}</div>}
-          <div className="d-flex align-items-start gap-3">
-            <img src={displayThumbnail} alt="Thumbnail" width={160} className="border rounded" style={{ objectFit: "cover" }} />
+          <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Thumbnail</h2>
+          {thumbnailError && <Alert tone="danger" className="tw:mb-2">{thumbnailError}</Alert>}
+          <div className="tw:flex tw:items-start tw:gap-3">
+            <img src={displayThumbnail} alt="Thumbnail" width={160} className="tw:rounded-md tw:border tw:border-admin-border tw:object-cover" />
             {!isNew && (
               <div>
                 <input
                   type="file"
                   accept={IMAGE_ACCEPT}
-                  className="form-control form-control-sm mb-1"
-                  style={{ width: 220 }}
+                  className="tw:mb-1 tw:w-56 tw:text-sm"
                   disabled={thumbnailBusy}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -255,77 +250,64 @@ export default function NoShopVideoForm({ videoId = null, initial = null }) {
                     if (file) uploadThumbnail(file);
                   }}
                 />
-                {thumbnailBusy && <div className="small text-muted">Uploading...</div>}
+                {thumbnailBusy && <div className="tw:text-xs tw:text-text-secondary">Uploading...</div>}
                 {form.thumbnailUrl && form.thumbnailUrl !== previewThumbnailFromYouTube && (
-                  <button type="button" className="btn btn-outline-danger btn-sm" onClick={removeThumbnail}>
-                    Remove custom thumbnail
-                  </button>
+                  <DangerButton type="button" onClick={removeThumbnail}>Remove custom thumbnail</DangerButton>
                 )}
-                <p className="small text-muted mb-0 mt-1">
+                <p className="tw:mt-1 tw:text-xs tw:text-text-secondary">
                   Falls back to YouTube&apos;s own thumbnail unless you upload a custom one.
                 </p>
               </div>
             )}
           </div>
-          {isNew && <p className="small text-muted mt-2 mb-0">Save the video first to upload a custom thumbnail.</p>}
+          {isNew && <p className="tw:mt-2 tw:text-xs tw:text-text-secondary">Save the video first to upload a custom thumbnail.</p>}
         </section>
       )}
 
-      <section className="row g-3">
-        <div className="col-md-3">
-          <label className="form-label">Video type</label>
-          <select className="form-select" value={form.videoType} onChange={(e) => update("videoType", e.target.value)}>
+      <section className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-12">
+        <FormField label="Video type" className="tw:md:col-span-3">
+          <SelectInput value={form.videoType} onChange={(e) => update("videoType", e.target.value)}>
             {VIDEO_TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
-          </select>
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Status</label>
-          <select className="form-select" value={form.status} onChange={(e) => update("status", e.target.value)}>
+          </SelectInput>
+        </FormField>
+        <FormField label="Status" className="tw:md:col-span-3">
+          <SelectInput value={form.status} onChange={(e) => update("status", e.target.value)}>
             {STATUSES.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
-          </select>
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Display order</label>
-          <input type="number" className="form-control" value={form.displayOrder} onChange={(e) => update("displayOrder", e.target.value)} />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Publish date</label>
-          <input
+          </SelectInput>
+        </FormField>
+        <FormField label="Display order" className="tw:md:col-span-3">
+          <TextInput type="number" value={form.displayOrder} onChange={(e) => update("displayOrder", e.target.value)} />
+        </FormField>
+        <FormField label="Publish date" className="tw:md:col-span-3">
+          <TextInput
             type="datetime-local"
-            className="form-control"
             value={form.publishedAt}
             onChange={(e) => update("publishedAt", e.target.value)}
           />
-          <div className="form-text">Leave blank with Status = Published to publish immediately.</div>
-        </div>
-        <div className="col-12">
-          <div className="form-check">
-            <input id="isFeatured" type="checkbox" className="form-check-input" checked={form.isFeatured} onChange={(e) => update("isFeatured", e.target.checked)} />
-            <label htmlFor="isFeatured" className="form-check-label">Featured</label>
-          </div>
-        </div>
+          <div className="tw:text-xs tw:text-text-secondary">Leave blank with Status = Published to publish immediately.</div>
+        </FormField>
+        <label className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-text-primary tw:md:col-span-12">
+          <input type="checkbox" className="tw:h-4 tw:w-4 tw:accent-gold" checked={form.isFeatured} onChange={(e) => update("isFeatured", e.target.checked)} />
+          Featured
+        </label>
       </section>
 
-      <section className="row g-3">
-        <div className="col-md-6">
-          <label className="form-label">SEO title</label>
-          <input className="form-control" value={form.seoTitle} onChange={(e) => update("seoTitle", e.target.value)} maxLength={200} />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label">SEO description</label>
-          <input className="form-control" value={form.seoDescription} onChange={(e) => update("seoDescription", e.target.value)} maxLength={500} />
-        </div>
+      <section className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-2">
+        <FormField label="SEO title">
+          <TextInput value={form.seoTitle} onChange={(e) => update("seoTitle", e.target.value)} maxLength={200} />
+        </FormField>
+        <FormField label="SEO description">
+          <TextInput value={form.seoDescription} onChange={(e) => update("seoDescription", e.target.value)} maxLength={500} />
+        </FormField>
       </section>
 
-      <div>
-        <button type="submit" className="btn btn-dark" disabled={busy}>
-          {busy ? "Saving..." : isNew ? "Create video" : "Save changes"}
-        </button>
-      </div>
+      <PrimaryButton type="submit" disabled={busy} className="tw:w-fit">
+        {busy ? "Saving..." : isNew ? "Create video" : "Save changes"}
+      </PrimaryButton>
     </form>
   );
 }

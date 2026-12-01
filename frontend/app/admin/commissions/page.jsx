@@ -2,23 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import StatCard from "@/components/admin/ui/StatCard";
+import { SelectInput } from "@/components/admin/ui/FormField";
+import Button from "@/components/admin/ui/Button";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const STATUSES = ["Pending", "Approved", "Payable", "PartiallyPaid", "Paid", "Reversed", "Cancelled"];
 
-function StatusBadge({ status }) {
-  const tone = {
-    Pending: "text-bg-secondary",
-    Approved: "text-bg-info",
-    Payable: "text-bg-primary",
-    PartiallyPaid: "text-bg-warning",
-    Paid: "text-bg-success",
-    Reversed: "text-bg-danger",
-    Cancelled: "text-bg-dark",
-  }[status] || "text-bg-secondary";
-
-  return <span className={`badge ${tone}`}>{status}</span>;
-}
+const STATUS_TONE = {
+  Pending: "neutral",
+  Approved: "info",
+  Payable: "info",
+  PartiallyPaid: "warning",
+  Paid: "success",
+  Reversed: "danger",
+  Cancelled: "neutral",
+};
 
 export default function AdminCommissionsPage() {
   const [summary, setSummary] = useState(null);
@@ -102,57 +106,51 @@ export default function AdminCommissionsPage() {
   const totalPages = result ? Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE)) : 1;
 
   const stats = summary && [
-    ["Pending", summary.pendingCount, summary.pendingAmount],
-    ["Approved", summary.approvedCount, null],
-    ["Payable", summary.payableCount, summary.payableAmount],
-    ["Paid", summary.paidCount, summary.paidAmount],
-    ["Reversed", summary.reversedCount, null],
-    ["Cancelled", summary.cancelledCount, null],
+    ["Pending", summary.pendingCount, summary.pendingAmount, "icon-clip-board", "neutral"],
+    ["Approved", summary.approvedCount, null, "icon-check-circle", "info"],
+    ["Payable", summary.payableCount, summary.payableAmount, "icon-credit-card", "info"],
+    ["Paid", summary.paidCount, summary.paidAmount, "icon-diamond", "success"],
+    ["Reversed", summary.reversedCount, null, "icon-return", "danger"],
+    ["Cancelled", summary.cancelledCount, null, "icon-close", "neutral"],
   ];
 
   return (
     <div>
-      <h1 className="h4 mb-3">Promoter Commissions</h1>
+      <PageHeader title="Promoter Commissions" description="Commission ledger earned on attributed orders." />
 
-      {summaryError && <div className="alert alert-danger">{summaryError}</div>}
+      {summaryError && <ErrorState message={summaryError} />}
       {stats && (
-        <div className="row g-3 mb-4">
-          {stats.map(([label, count, amount]) => (
-            <div key={label} className="col-6 col-md-4 col-xl-2">
-              <div className="card h-100">
-                <div className="card-body">
-                  <div className="small text-muted">{label}</div>
-                  <div className="fs-5 fw-semibold">{count}</div>
-                  {amount != null && <div className="small text-muted">{amount.toLocaleString()} PKR</div>}
-                </div>
-              </div>
-            </div>
+        <div className="tw:mb-6 tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-3 tw:xl:grid-cols-6">
+          {stats.map(([label, count, amount, icon, tone]) => (
+            <StatCard key={label} label={label} value={amount != null ? `${count} (${amount.toLocaleString()} PKR)` : count} icon={icon} tone={tone} />
           ))}
         </div>
       )}
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:gap-2">
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </SelectInput>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive mb-2">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No commissions match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Order</th>
                   <th>Promoter</th>
                   <th>Code</th>
-                  <th className="text-end">Eligible amount</th>
-                  <th className="text-end">%</th>
-                  <th className="text-end">Commission</th>
+                  <th className="tw:text-right">Eligible amount</th>
+                  <th className="tw:text-right">%</th>
+                  <th className="tw:text-right">Commission</th>
                   <th>Status</th>
                   <th>Created</th>
                   <th />
@@ -161,44 +159,39 @@ export default function AdminCommissionsPage() {
               <tbody>
                 {result.items.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.orderNumber} <span className="small text-muted">({c.orderStatus})</span></td>
+                    <td>{c.orderNumber} <span className="tw:text-xs tw:text-text-secondary">({c.orderStatus})</span></td>
                     <td>{c.promoterName}</td>
-                    <td className="font-monospace">{c.promoCode}</td>
-                    <td className="text-end">{c.eligibleSaleAmount.toLocaleString()}</td>
-                    <td className="text-end">{c.commissionPercentageSnapshot}%</td>
-                    <td className="text-end">{c.commissionAmount.toLocaleString()}</td>
+                    <td className="tw:font-mono">{c.promoCode}</td>
+                    <td className="tw:text-right">{c.eligibleSaleAmount.toLocaleString()}</td>
+                    <td className="tw:text-right">{c.commissionPercentageSnapshot}%</td>
+                    <td className="tw:text-right">{c.commissionAmount.toLocaleString()}</td>
                     <td>
-                      <StatusBadge status={c.status} />
-                      {c.remarks && <div className="small text-muted">{c.remarks}</div>}
+                      <StatusBadge status={c.status} tone={STATUS_TONE[c.status]} />
+                      {c.remarks && <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">{c.remarks}</div>}
                     </td>
                     <td>{formatDateTime(c.createdAt)}</td>
-                    <td className="text-end">
-                      <div className="d-flex gap-1 justify-content-end flex-wrap">
+                    <td className="tw:text-right">
+                      <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-1">
                         {c.status === "Pending" && (
-                          <button type="button" className="btn btn-outline-dark btn-sm" disabled={busyId === c.id} onClick={() => approve(c)}>Approve</button>
+                          <Button variant="secondary" disabled={busyId === c.id} onClick={() => approve(c)}>Approve</Button>
                         )}
                         {(c.status === "Pending" || c.status === "Approved") && (
-                          <button type="button" className="btn btn-outline-primary btn-sm" disabled={busyId === c.id} onClick={() => markPayable(c)}>Mark payable</button>
+                          <Button variant="info" disabled={busyId === c.id} onClick={() => markPayable(c)}>Mark payable</Button>
                         )}
                         {["Pending", "Approved", "Payable", "PartiallyPaid"].includes(c.status) && (
                           <>
-                            <button type="button" className="btn btn-outline-danger btn-sm" disabled={busyId === c.id} onClick={() => reverse(c)}>Reverse</button>
-                            <button type="button" className="btn btn-outline-secondary btn-sm" disabled={busyId === c.id} onClick={() => cancel(c)}>Cancel</button>
+                            <Button variant="outlineDanger" disabled={busyId === c.id} onClick={() => reverse(c)}>Reverse</Button>
+                            <Button variant="secondary" disabled={busyId === c.id} onClick={() => cancel(c)}>Cancel</Button>
                           </>
                         )}
                       </div>
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={9} className="text-muted">No commissions match.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

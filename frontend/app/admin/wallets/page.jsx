@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput } from "@/components/admin/ui/FormField";
+import Button, { SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 
@@ -60,48 +68,51 @@ export default function AdminWalletsPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Customer Wallets</h1>
+      <PageHeader title="Customer Wallets" description="Store-credit balances and manual adjustments." />
 
-      <form onSubmit={applySearch} className="d-flex gap-2 mb-3">
-        <input className="form-control form-control-sm" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+      <form onSubmit={applySearch} className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <TextInput className="tw:max-w-xs" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SecondaryButton type="submit">Search</SecondaryButton>
       </form>
 
       {adjusting && (
-        <form onSubmit={submitAdjustment} className="border rounded p-3 mb-4">
-          <h2 className="h6 mb-3">{adjusting.direction === "credit" ? "Credit" : "Debit"} wallet for customer #{adjusting.customerId}</h2>
-          {formError && <div className="alert alert-danger py-2">{formError}</div>}
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Amount</label>
-              <input type="number" min="0.01" step="0.01" className="form-control form-control-sm" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+        <Card title={`${adjusting.direction === "credit" ? "Credit" : "Debit"} wallet for customer #${adjusting.customerId}`} className="tw:mb-4">
+          <form onSubmit={submitAdjustment} className="tw:flex tw:flex-col tw:gap-3">
+            {formError && <Alert tone="danger">{formError}</Alert>}
+            <div className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-3">
+              <FormField label="Amount" className="tw:md:col-span-1">
+                <TextInput type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+              </FormField>
+              <FormField label="Reason" className="tw:md:col-span-2">
+                <TextInput value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} />
+              </FormField>
             </div>
-            <div className="col-md-8">
-              <label className="form-label small">Reason</label>
-              <input className="form-control form-control-sm" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} />
+            <div className="tw:flex tw:gap-2">
+              <Button type="submit" variant={adjusting.direction === "credit" ? "success" : "danger"} disabled={busy}>
+                {busy ? "Saving..." : "Confirm"}
+              </Button>
+              <SecondaryButton type="button" onClick={() => setAdjusting(null)}>Cancel</SecondaryButton>
             </div>
-          </div>
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Confirm"}</button>
-            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setAdjusting(null)}>Cancel</button>
-          </div>
-        </form>
+          </form>
+        </Card>
       )}
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No wallets with activity yet." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Customer</th>
                   <th>Email</th>
-                  <th className="text-end">Available balance</th>
-                  <th className="text-end">Total credited</th>
-                  <th className="text-end">Total redeemed</th>
+                  <th className="tw:text-right">Available balance</th>
+                  <th className="tw:text-right">Total credited</th>
+                  <th className="tw:text-right">Total redeemed</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -111,27 +122,22 @@ export default function AdminWalletsPage() {
                   <tr key={w.customerId}>
                     <td>{w.customerName}</td>
                     <td>{w.customerEmail}</td>
-                    <td className="text-end">{w.availableBalance.toLocaleString()}</td>
-                    <td className="text-end">{w.totalCredited.toLocaleString()}</td>
-                    <td className="text-end">{w.totalRedeemed.toLocaleString()}</td>
+                    <td className="tw:text-right">{w.availableBalance.toLocaleString()}</td>
+                    <td className="tw:text-right">{w.totalCredited.toLocaleString()}</td>
+                    <td className="tw:text-right">{w.totalRedeemed.toLocaleString()}</td>
                     <td>{w.status}</td>
-                    <td className="text-end">
-                      <div className="d-flex gap-1 justify-content-end">
-                        <button type="button" className="btn btn-outline-success btn-sm" onClick={() => startAdjust(w.customerId, "credit")}>Credit</button>
-                        <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => startAdjust(w.customerId, "debit")}>Debit</button>
+                    <td className="tw:text-right">
+                      <div className="tw:flex tw:justify-end tw:gap-1">
+                        <Button variant="outlineSuccess" onClick={() => startAdjust(w.customerId, "credit")}>Credit</Button>
+                        <Button variant="outlineDanger" onClick={() => startAdjust(w.customerId, "debit")}>Debit</Button>
                       </div>
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={7} className="text-muted">No wallets with activity yet.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

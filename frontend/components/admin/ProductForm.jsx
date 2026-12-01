@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminRequest, adminUpload } from "@/lib/admin/api";
 import ProductDiscountSection from "./ProductDiscountSection";
+import FormField, { TextInput, Textarea, SelectInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton, SecondaryButton, DangerButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
 
 const EMPTY_VARIANT = { id: null, sku: "", variantName: "", price: "", salePrice: "", stockQuantity: 0, size: "", color: "", isActive: true, imageUrl: null };
 
@@ -83,21 +86,24 @@ function ImageSlot({ label, imageUrl, onUpload, onRemove, busy, compact = false 
   const width = compact ? 90 : 120;
   return (
     <div>
-      <label className="form-label small d-block">{label}</label>
+      <label className="tw:mb-1 tw:block tw:text-xs tw:font-medium tw:text-text-secondary">{label}</label>
       {imageUrl ? (
         <div>
-          <img src={imageUrl} alt={label} width={width} height={Math.round(width * 1.25)} className="border rounded d-block mb-1" style={{ objectFit: "cover" }} />
-          {onRemove && (
-            <button type="button" className="btn btn-outline-danger btn-sm" onClick={onRemove} disabled={busy}>Remove</button>
-          )}
+          <img
+            src={imageUrl}
+            alt={label}
+            width={width}
+            height={Math.round(width * 1.25)}
+            className="tw:mb-1 tw:block tw:rounded-md tw:border tw:border-admin-border tw:object-cover"
+          />
+          {onRemove && <DangerButton type="button" onClick={onRemove} disabled={busy}>Remove</DangerButton>}
         </div>
       ) : (
         <>
           <input
             type="file"
             accept={IMAGE_ACCEPT}
-            className="form-control form-control-sm"
-            style={{ width: compact ? 160 : undefined }}
+            className={`tw:text-sm ${compact ? "tw:w-40" : ""}`}
             disabled={busy}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -105,7 +111,7 @@ function ImageSlot({ label, imageUrl, onUpload, onRemove, busy, compact = false 
               if (file && onUpload) onUpload(file);
             }}
           />
-          {busy && <div className="small text-muted mt-1">Uploading...</div>}
+          {busy && <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">Uploading...</div>}
         </>
       )}
     </div>
@@ -378,94 +384,84 @@ export default function ProductForm({ productId = null, initial = null }) {
   const videoEmbedUrl = form.videoUrl ? toEmbedUrl(form.videoUrl) : null;
 
   return (
-    <form onSubmit={submit} className="vstack gap-4">
-      <div className="d-flex align-items-center gap-3">
-        <h1 className="h4 mb-0">{isNew ? "New product" : `Edit ${form.sku}`}</h1>
-        <Link href="/admin/products" className="small">Back to products</Link>
+    <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-6">
+      <div className="tw:flex tw:items-center tw:gap-3">
+        <h1 className="tw:text-xl tw:font-semibold tw:text-text-primary">{isNew ? "New product" : `Edit ${form.sku}`}</h1>
+        <Link href="/admin/products" className="tw:text-sm tw:text-text-secondary tw:hover:text-chocolate tw:hover:underline">Back to products</Link>
       </div>
 
-      {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
-      {message && <div className="alert alert-success py-2 mb-0">{message}</div>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {message && <Alert tone="success">{message}</Alert>}
 
-      <section className="row g-3">
-        <div className="col-md-4">
-          <label className="form-label">SKU</label>
-          <input
-            className="form-control"
+      <section className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-12">
+        <FormField label="SKU" className="tw:md:col-span-4">
+          <TextInput
             value={form.sku}
             onChange={(e) => { setSkuTouched(true); update("sku", e.target.value); }}
             required
             maxLength={64}
             placeholder={isNew && skuStatus === "loading" ? "Generating..." : undefined}
           />
-          {isNew && skuStatus === "loading" && <div className="form-text">Generating SKU from category...</div>}
-          {isNew && skuStatus === "error" && <div className="form-text text-danger">{skuHint}</div>}
-        </div>
-        <div className="col-md-8">
-          <label className="form-label">Name</label>
-          <input className="form-control" value={form.name} onChange={(e) => updateName(e.target.value)} required maxLength={300} />
-        </div>
-        <div className="col-md-8">
-          <label className="form-label">Slug</label>
-          <input
-            className="form-control"
+          {isNew && skuStatus === "loading" && <div className="tw:text-xs tw:text-text-secondary">Generating SKU from category...</div>}
+          {isNew && skuStatus === "error" && <div className="tw:text-xs tw:text-admin-danger">{skuHint}</div>}
+        </FormField>
+        <FormField label="Name" className="tw:md:col-span-8">
+          <TextInput value={form.name} onChange={(e) => updateName(e.target.value)} required maxLength={300} />
+        </FormField>
+        <FormField label="Slug" className="tw:md:col-span-8">
+          <TextInput
             value={form.slug}
             onChange={(e) => { setSlugTouched(true); update("slug", e.target.value); }}
             required
             maxLength={320}
           />
           {form.slug && (
-            <div className="form-text">
-              Public link: <code>/product-default/{form.slug}</code>
+            <div className="tw:text-xs tw:text-text-secondary">
+              Public link: <code className="tw:rounded tw:bg-ivory tw:px-1">/product-default/{form.slug}</code>
               {!isNew && (
                 <>
                   {" "}
-                  <a href={`/product-default/${form.slug}`} target="_blank" rel="noreferrer">View on site</a>
+                  <a href={`/product-default/${form.slug}`} target="_blank" rel="noreferrer" className="tw:text-chocolate tw:hover:underline">View on site</a>
                 </>
               )}
             </div>
           )}
-        </div>
-        <div className="col-md-4">
-          <label className="form-label">Category</label>
-          <select className="form-select" value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)} required>
+        </FormField>
+        <FormField label="Category" className="tw:md:col-span-4">
+          <SelectInput value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)} required>
             <option value="">Choose...</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </select>
-        </div>
-        <div className="col-12">
-          <label className="form-label">Short description</label>
-          <input className="form-control" value={form.shortDescription} onChange={(e) => update("shortDescription", e.target.value)} maxLength={500} />
-        </div>
-        <div className="col-12">
-          <label className="form-label">Description</label>
-          <textarea className="form-control" rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} />
-        </div>
-        <div className="col-12">
-          <label className="form-label">Video link (YouTube or Vimeo)</label>
-          <input
+          </SelectInput>
+        </FormField>
+        <FormField label="Short description" className="tw:md:col-span-12">
+          <TextInput value={form.shortDescription} onChange={(e) => update("shortDescription", e.target.value)} maxLength={500} />
+        </FormField>
+        <FormField label="Description" className="tw:md:col-span-12">
+          <Textarea rows={3} value={form.description} onChange={(e) => update("description", e.target.value)} />
+        </FormField>
+        <FormField label="Video link (YouTube or Vimeo)" className="tw:md:col-span-12">
+          <TextInput
             type="url"
-            className="form-control"
             value={form.videoUrl}
             onChange={(e) => update("videoUrl", e.target.value)}
             placeholder="https://www.youtube.com/watch?v=..."
             maxLength={500}
           />
           {videoEmbedUrl && (
-            <div className="ratio ratio-16x9 mt-2" style={{ maxWidth: 360 }}>
-              <iframe src={videoEmbedUrl} title="Product video preview" allowFullScreen />
+            <div className="tw:mt-2 tw:aspect-video tw:max-w-[360px]">
+              <iframe src={videoEmbedUrl} title="Product video preview" allowFullScreen className="tw:h-full tw:w-full tw:rounded-md" />
             </div>
           )}
-        </div>
+        </FormField>
       </section>
 
       {!isNew ? (
         <section>
-          <h2 className="h6 mb-2">Photos</h2>
-          {mediaError && <div className="alert alert-danger py-2 mb-2">{mediaError}</div>}
-          <div className="d-flex flex-wrap gap-4 mb-3">
+          <h2 className="tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Photos</h2>
+          {mediaError && <Alert tone="danger" className="tw:mb-2">{mediaError}</Alert>}
+          <div className="tw:mb-3 tw:flex tw:flex-wrap tw:gap-4">
             <ImageSlot
               label="Primary"
               imageUrl={primaryImage?.url}
@@ -492,154 +488,126 @@ export default function ProductForm({ productId = null, initial = null }) {
               />
             )}
           </div>
-          <p className="small text-muted mb-0">
+          <p className="tw:text-xs tw:text-text-secondary">
             JPEG, PNG, or WebP, up to 8 MB, any dimensions. Uploading a new Primary or Hover photo replaces the old one.
           </p>
         </section>
       ) : (
-        <div className="alert alert-info py-2 mb-0">Save the product first, then come back here to add photos.</div>
+        <Alert tone="info">Save the product first, then come back here to add photos.</Alert>
       )}
 
       {!isNew && (
         <ProductDiscountSection productId={productId} productType={form.productType} variants={form.variants} />
       )}
 
-      <section className="row g-3">
-        <div className="col-md-3">
-          <label className="form-label">Product type</label>
-          <select className="form-select" value={form.productType} onChange={(e) => update("productType", e.target.value)}>
+      <section className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-12">
+        <FormField label="Product type" className="tw:md:col-span-3">
+          <SelectInput value={form.productType} onChange={(e) => update("productType", e.target.value)}>
             <option value="Simple">Simple</option>
             <option value="Variant">Variant (with options)</option>
-          </select>
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Price (PKR)</label>
-          <input type="number" min="0" step="0.01" className="form-control" value={form.price} onChange={(e) => update("price", e.target.value)} required />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Sale price (PKR)</label>
-          <input type="number" min="0" step="0.01" className="form-control" value={form.salePrice} onChange={(e) => update("salePrice", e.target.value)} />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Wholesale / cost price (PKR)</label>
-          <input type="number" min="0" step="0.01" className="form-control" value={form.costPrice} onChange={(e) => update("costPrice", e.target.value)} />
-        </div>
+          </SelectInput>
+        </FormField>
+        <FormField label="Price (PKR)" className="tw:md:col-span-3">
+          <TextInput type="number" min="0" step="0.01" value={form.price} onChange={(e) => update("price", e.target.value)} required />
+        </FormField>
+        <FormField label="Sale price (PKR)" className="tw:md:col-span-3">
+          <TextInput type="number" min="0" step="0.01" value={form.salePrice} onChange={(e) => update("salePrice", e.target.value)} />
+        </FormField>
+        <FormField label="Wholesale / cost price (PKR)" className="tw:md:col-span-3">
+          <TextInput type="number" min="0" step="0.01" value={form.costPrice} onChange={(e) => update("costPrice", e.target.value)} />
+        </FormField>
         {!isVariant && (
-          <div className="col-md-3">
-            <label className="form-label">Stock</label>
-            <input type="number" min="0" className="form-control" value={form.stockQuantity} onChange={(e) => update("stockQuantity", e.target.value)} />
-          </div>
+          <FormField label="Stock" className="tw:md:col-span-3">
+            <TextInput type="number" min="0" value={form.stockQuantity} onChange={(e) => update("stockQuantity", e.target.value)} />
+          </FormField>
         )}
-        <div className="col-md-3">
-          <label className="form-label">Low stock threshold</label>
-          <input type="number" min="0" className="form-control" value={form.lowStockThreshold} onChange={(e) => update("lowStockThreshold", e.target.value)} placeholder="Default 5" />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Material</label>
-          <input className="form-control" value={form.material} onChange={(e) => update("material", e.target.value)} maxLength={100} />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Colour</label>
-          <input className="form-control" value={form.color} onChange={(e) => update("color", e.target.value)} maxLength={50} />
-        </div>
-        <div className="col-md-3">
-          <label className="form-label">Occasion</label>
-          <input className="form-control" value={form.occasion} onChange={(e) => update("occasion", e.target.value)} maxLength={100} />
-        </div>
-        <div className="col-12">
-          <label className="form-label d-block">Shopping preference</label>
-          <div className="d-flex flex-wrap gap-2">
+        <FormField label="Low stock threshold" className="tw:md:col-span-3">
+          <TextInput type="number" min="0" value={form.lowStockThreshold} onChange={(e) => update("lowStockThreshold", e.target.value)} placeholder="Default 5" />
+        </FormField>
+        <FormField label="Material" className="tw:md:col-span-3">
+          <TextInput value={form.material} onChange={(e) => update("material", e.target.value)} maxLength={100} />
+        </FormField>
+        <FormField label="Colour" className="tw:md:col-span-3">
+          <TextInput value={form.color} onChange={(e) => update("color", e.target.value)} maxLength={50} />
+        </FormField>
+        <FormField label="Occasion" className="tw:md:col-span-3">
+          <TextInput value={form.occasion} onChange={(e) => update("occasion", e.target.value)} maxLength={100} />
+        </FormField>
+        <div className="tw:md:col-span-12">
+          <label className="tw:mb-1 tw:block tw:text-xs tw:font-medium tw:text-text-secondary">Shopping preference</label>
+          <div className="tw:flex tw:flex-wrap tw:gap-2">
             {SHOPPING_PREFERENCES.map((pref) => {
               const selected = form.shoppingPreference === pref.value;
               return (
                 <button
                   key={pref.value}
                   type="button"
-                  className="text-start"
                   onClick={() => update("shoppingPreference", selected ? "" : pref.value)}
-                  style={{
-                    minWidth: 160,
-                    padding: "10px 14px",
-                    borderRadius: 8,
-                    border: selected ? "2px solid var(--primary)" : "1px solid #d9d9d9",
-                    background: selected ? "rgba(174, 135, 62, 0.08)" : "#fff",
-                    cursor: "pointer",
-                  }}
+                  className={`tw:min-w-40 tw:cursor-pointer tw:rounded-lg tw:border tw:px-3.5 tw:py-2.5 tw:text-left tw:transition-colors ${
+                    selected ? "tw:border-2 tw:border-gold tw:bg-gold/10" : "tw:border-admin-border tw:bg-admin-white tw:hover:border-gold/50"
+                  }`}
                 >
-                  <div style={{ fontWeight: 600, color: selected ? "var(--primary)" : "var(--main)" }}>{pref.label}</div>
-                  <div style={{ fontSize: 12, color: "#777" }}>{pref.hint}</div>
+                  <div className={`tw:text-sm tw:font-semibold ${selected ? "tw:text-chocolate" : "tw:text-text-primary"}`}>{pref.label}</div>
+                  <div className="tw:text-xs tw:text-text-secondary">{pref.hint}</div>
                 </button>
               );
             })}
             <button
               type="button"
-              className="text-start"
               onClick={() => update("shoppingPreference", "")}
-              style={{
-                minWidth: 120,
-                padding: "10px 14px",
-                borderRadius: 8,
-                border: !form.shoppingPreference ? "2px solid var(--primary)" : "1px solid #d9d9d9",
-                background: !form.shoppingPreference ? "rgba(174, 135, 62, 0.08)" : "#fff",
-                cursor: "pointer",
-              }}
+              className={`tw:min-w-30 tw:cursor-pointer tw:rounded-lg tw:border tw:px-3.5 tw:py-2.5 tw:text-left tw:transition-colors ${
+                !form.shoppingPreference ? "tw:border-2 tw:border-gold tw:bg-gold/10" : "tw:border-admin-border tw:bg-admin-white tw:hover:border-gold/50"
+              }`}
             >
-              <div style={{ fontWeight: 600, color: !form.shoppingPreference ? "var(--primary)" : "var(--main)" }}>Unassigned</div>
-              <div style={{ fontSize: 12, color: "#777" }}>Not shown under Budget/Premium/Luxury</div>
+              <div className={`tw:text-sm tw:font-semibold ${!form.shoppingPreference ? "tw:text-chocolate" : "tw:text-text-primary"}`}>Unassigned</div>
+              <div className="tw:text-xs tw:text-text-secondary">Not shown under Budget/Premium/Luxury</div>
             </button>
           </div>
         </div>
-        <div className="col-12 d-flex flex-wrap gap-3">
+        <div className="tw:flex tw:flex-wrap tw:gap-4 tw:md:col-span-12">
           {[["isActive", "Active"], ["isFeatured", "Featured"], ["isNew", "New"], ["isBestSeller", "Best seller"]].map(([field, label]) => (
-            <div key={field} className="form-check">
-              <input id={field} type="checkbox" className="form-check-input" checked={form[field]} onChange={(e) => update(field, e.target.checked)} />
-              <label htmlFor={field} className="form-check-label">{label}</label>
-            </div>
+            <label key={field} className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-text-primary">
+              <input type="checkbox" className="tw:h-4 tw:w-4 tw:accent-gold" checked={form[field]} onChange={(e) => update(field, e.target.checked)} />
+              {label}
+            </label>
           ))}
         </div>
       </section>
 
       {isVariant && (
         <section>
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <h2 className="h6 mb-0">Options</h2>
-            <button type="button" className="btn btn-outline-dark btn-sm" onClick={addVariant}>Add option</button>
+          <div className="tw:mb-2 tw:flex tw:items-center tw:justify-between">
+            <h2 className="tw:text-sm tw:font-semibold tw:text-text-primary">Options</h2>
+            <SecondaryButton type="button" onClick={addVariant}>Add option</SecondaryButton>
           </div>
-          {form.variants.length === 0 && <p className="small text-muted">Add at least one option, such as a colour/material and a size. Each option has its own SKU and stock.</p>}
+          {form.variants.length === 0 && <p className="tw:text-sm tw:text-text-secondary">Add at least one option, such as a colour/material and a size. Each option has its own SKU and stock.</p>}
           {form.variants.map((v, index) => (
-            <div key={v.id ?? `new-${index}`} className="border rounded p-2 mb-2">
-              <div className="row g-2 align-items-end mb-2">
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Option SKU</label>
-                  <input className="form-control form-control-sm" value={v.sku} onChange={(e) => updateVariant(index, "sku", e.target.value)} required maxLength={64} />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Colour / material</label>
-                  <input className="form-control form-control-sm" value={v.color} onChange={(e) => updateVariant(index, "color", e.target.value)} maxLength={50} placeholder="e.g. Gold" />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Size</label>
-                  <input className="form-control form-control-sm" value={v.size} onChange={(e) => updateVariant(index, "size", e.target.value)} maxLength={50} placeholder="e.g. 48" />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Price</label>
-                  <input type="number" min="0" step="0.01" className="form-control form-control-sm" value={v.price} onChange={(e) => updateVariant(index, "price", e.target.value)} placeholder="Product price" />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Sale price</label>
-                  <input type="number" min="0" step="0.01" className="form-control form-control-sm" value={v.salePrice} onChange={(e) => updateVariant(index, "salePrice", e.target.value)} />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label className="form-label small">Stock</label>
-                  <input type="number" min="0" className="form-control form-control-sm" value={v.stockQuantity} onChange={(e) => updateVariant(index, "stockQuantity", e.target.value)} />
-                </div>
+            <div key={v.id ?? `new-${index}`} className="tw:mb-2 tw:rounded-md tw:border tw:border-admin-border tw:p-3">
+              <div className="tw:mb-2 tw:grid tw:grid-cols-2 tw:gap-2 tw:md:grid-cols-6">
+                <FormField label="Option SKU">
+                  <TextInput value={v.sku} onChange={(e) => updateVariant(index, "sku", e.target.value)} required maxLength={64} />
+                </FormField>
+                <FormField label="Colour / material">
+                  <TextInput value={v.color} onChange={(e) => updateVariant(index, "color", e.target.value)} maxLength={50} placeholder="e.g. Gold" />
+                </FormField>
+                <FormField label="Size">
+                  <TextInput value={v.size} onChange={(e) => updateVariant(index, "size", e.target.value)} maxLength={50} placeholder="e.g. 48" />
+                </FormField>
+                <FormField label="Price">
+                  <TextInput type="number" min="0" step="0.01" value={v.price} onChange={(e) => updateVariant(index, "price", e.target.value)} placeholder="Product price" />
+                </FormField>
+                <FormField label="Sale price">
+                  <TextInput type="number" min="0" step="0.01" value={v.salePrice} onChange={(e) => updateVariant(index, "salePrice", e.target.value)} />
+                </FormField>
+                <FormField label="Stock">
+                  <TextInput type="number" min="0" value={v.stockQuantity} onChange={(e) => updateVariant(index, "stockQuantity", e.target.value)} />
+                </FormField>
               </div>
-              <div className="row g-2 align-items-end">
-                <div className="col-md-5">
-                  <label className="form-label small">Display name</label>
-                  <input className="form-control form-control-sm" value={v.variantName} onChange={(e) => updateVariant(index, "variantName", e.target.value)} required maxLength={200} placeholder="Suggested from colour and size" />
-                </div>
-                <div className="col-md-4">
+              <div className="tw:grid tw:grid-cols-1 tw:gap-2 tw:md:grid-cols-12 tw:md:items-end">
+                <FormField label="Display name" className="tw:md:col-span-5">
+                  <TextInput value={v.variantName} onChange={(e) => updateVariant(index, "variantName", e.target.value)} required maxLength={200} placeholder="Suggested from colour and size" />
+                </FormField>
+                <div className="tw:md:col-span-4">
                   {v.id ? (
                     <ImageSlot
                       label="Photo"
@@ -650,11 +618,11 @@ export default function ProductForm({ productId = null, initial = null }) {
                       onRemove={v.imageUrl ? () => removeVariantImage(index, v.id) : undefined}
                     />
                   ) : (
-                    <div className="small text-muted">Save the product to add a photo</div>
+                    <div className="tw:text-sm tw:text-text-secondary">Save the product to add a photo</div>
                   )}
                 </div>
-                <div className="col-md-3 d-flex justify-content-end">
-                  <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => removeVariant(index)}>Remove</button>
+                <div className="tw:flex tw:justify-end tw:md:col-span-3">
+                  <DangerButton type="button" onClick={() => removeVariant(index)}>Remove</DangerButton>
                 </div>
               </div>
             </div>
@@ -662,11 +630,9 @@ export default function ProductForm({ productId = null, initial = null }) {
         </section>
       )}
 
-      <div>
-        <button type="submit" className="btn btn-dark" disabled={busy}>
-          {busy ? "Saving..." : isNew ? "Create product" : "Save changes"}
-        </button>
-      </div>
+      <PrimaryButton type="submit" disabled={busy} className="tw:w-fit">
+        {busy ? "Saving..." : isNew ? "Create product" : "Save changes"}
+      </PrimaryButton>
     </form>
   );
 }

@@ -1,36 +1,37 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { adminRequest, clearAdminToken, getAdminToken } from "@/lib/admin/api";
+import { adminRequest, clearAdminToken, getAdminEmailFromToken, getAdminToken } from "@/lib/admin/api";
+import AdminSidebar from "./AdminSidebar";
+import AdminHeader from "./AdminHeader";
 
 // `module` must match a Permission.Module value in RbacConfigurations.cs / AdminPolicies.cs.
 // `null` means every signed-in admin can see it (mirrors AdminPolicies.Dashboard - no module
 // requirement). An admin whose roles grant none of a section's module never sees that link, and
 // the backend still enforces the real 403 if the link were guessed directly.
 const NAV = [
-  { href: "/admin", label: "Dashboard", module: null },
-  { href: "/admin/orders", label: "Orders", module: "Orders" },
-  { href: "/admin/products", label: "Products", module: "Catalog" },
-  { href: "/admin/noshop-videos", label: "No Shop videos", module: "Catalog" },
-  { href: "/admin/noshop-categories", label: "No Shop categories", module: "Catalog" },
-  { href: "/admin/inventory", label: "Inventory", module: "Inventory" },
-  { href: "/admin/back-in-stock", label: "Back in Stock", module: "Inventory" },
-  { href: "/admin/marketing-dashboard", label: "Marketing Dashboard", module: "Marketing" },
-  { href: "/admin/promoters", label: "Promoters", module: "Marketing" },
-  { href: "/admin/promo-codes", label: "Promo Codes", module: "Marketing" },
-  { href: "/admin/commissions", label: "Commissions", module: "Marketing" },
-  { href: "/admin/promoter-payments", label: "Promoter Payments", module: "Marketing" },
-  { href: "/admin/customers", label: "Customers", module: "Customers" },
-  { href: "/admin/vendors", label: "Vendors", module: "Vendors" },
-  { href: "/admin/vendor-submissions", label: "Vendor Submissions", module: "Vendors" },
-  { href: "/admin/users", label: "Admin Users", module: "Rbac" },
-  { href: "/admin/roles", label: "Roles", module: "Rbac" },
-  { href: "/admin/wallets", label: "Customer Wallets", module: "Wallet" },
-  { href: "/admin/wallet-settings", label: "Wallet Settings", module: "Wallet" },
-  { href: "/admin/audit", label: "Audit log", module: "Audit" },
-  { href: "/admin/security", label: "Security", module: null },
+  { href: "/admin", label: "Dashboard", module: null, icon: "icon-sidebar" },
+  { href: "/admin/orders", label: "Orders", module: "Orders", icon: "icon-delivery" },
+  { href: "/admin/products", label: "Products", module: "Catalog", icon: "icon-tag" },
+  { href: "/admin/noshop-videos", label: "No Shop videos", module: "Catalog", icon: "icon-video" },
+  { href: "/admin/noshop-categories", label: "No Shop categories", module: "Catalog", icon: "icon-clip-board" },
+  { href: "/admin/inventory", label: "Inventory", module: "Inventory", icon: "icon-box" },
+  { href: "/admin/back-in-stock", label: "Back in Stock", module: "Inventory", icon: "icon-return" },
+  { href: "/admin/marketing-dashboard", label: "Marketing Dashboard", module: "Marketing", icon: "icon-thunder" },
+  { href: "/admin/promoters", label: "Promoters", module: "Marketing", icon: "icon-gift" },
+  { href: "/admin/promo-codes", label: "Promo Codes", module: "Marketing", icon: "icon-tag1" },
+  { href: "/admin/commissions", label: "Commissions", module: "Marketing", icon: "icon-diamond" },
+  { href: "/admin/promoter-payments", label: "Promoter Payments", module: "Marketing", icon: "icon-credit-card" },
+  { href: "/admin/customers", label: "Customers", module: "Customers", icon: "icon-user-2" },
+  { href: "/admin/vendors", label: "Vendors", module: "Vendors", icon: "icon-shield" },
+  { href: "/admin/vendor-submissions", label: "Vendor Submissions", module: "Vendors", icon: "icon-clip-board" },
+  { href: "/admin/users", label: "Admin Users", module: "Rbac", icon: "icon-user" },
+  { href: "/admin/roles", label: "Roles", module: "Rbac", icon: "icon-check-circle" },
+  { href: "/admin/wallets", label: "Customer Wallets", module: "Wallet", icon: "icon-star" },
+  { href: "/admin/wallet-settings", label: "Wallet Settings", module: "Wallet", icon: "icon-filter" },
+  { href: "/admin/audit", label: "Audit log", module: "Audit", icon: "icon-note" },
+  { href: "/admin/security", label: "Security", module: null, icon: "icon-shield" },
 ];
 
 export default function AdminShell({ children }) {
@@ -38,6 +39,8 @@ export default function AdminShell({ children }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [modules, setModules] = useState(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const isLogin = pathname === "/admin/login";
 
   useEffect(() => {
@@ -54,6 +57,12 @@ export default function AdminShell({ children }) {
       .then((data) => setModules(data.modules))
       .catch(() => setModules([]));
   }, [ready, isLogin]);
+
+  // A new page from the sidebar should close the mobile drawer, not leave it hanging open behind
+  // the content.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   if (isLogin) {
     return children;
@@ -73,22 +82,23 @@ export default function AdminShell({ children }) {
   const visibleNav = modules === null ? NAV : NAV.filter((item) => !item.module || modules.includes(item.module));
 
   return (
-    <div className="container-fluid py-3 px-3 px-lg-4 admin-shell">
-      <nav className="d-flex flex-wrap align-items-center gap-3 border-bottom pb-3 mb-4">
-        <strong className="me-2">E. Admin</strong>
-        {visibleNav.map((item) => {
-          const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-          return (
-            <Link key={item.href} href={item.href} className={`btn btn-sm ${active ? "btn-dark" : "btn-outline-dark"}`}>
-              {item.label}
-            </Link>
-          );
-        })}
-        <button type="button" className="btn btn-sm btn-outline-secondary ms-auto" onClick={signOut}>
-          Sign out
-        </button>
-      </nav>
-      {children}
+    <div className="admin-root">
+      <AdminSidebar
+        items={visibleNav}
+        pathname={pathname}
+        collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+      <div className={`tw:flex tw:min-h-screen tw:flex-col tw:transition-[padding] tw:duration-200 ${collapsed ? "tw:lg:pl-16" : "tw:lg:pl-64"}`}>
+        <AdminHeader
+          onToggleMobile={() => setMobileOpen((v) => !v)}
+          onToggleCollapsed={() => setCollapsed((v) => !v)}
+          adminEmail={getAdminEmailFromToken()}
+          onSignOut={signOut}
+        />
+        <main className="tw:flex-1 tw:p-4 tw:lg:p-6">{children}</main>
+      </div>
     </div>
   );
 }

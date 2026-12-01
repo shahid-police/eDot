@@ -3,6 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const PROMOTER_TYPES = ["Individual", "SocialMediaInfluencer", "Affiliate", "Other"];
@@ -111,82 +120,75 @@ export default function AdminPromotersPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h1 className="h4 mb-0">Promoters</h1>
-        <button type="button" className="btn btn-dark btn-sm" onClick={startCreate}>Register promoter</button>
-      </div>
+      <PageHeader title="Promoters" actions={<PrimaryButton onClick={startCreate}>Register promoter</PrimaryButton>} />
 
       {showForm && (
-        <form onSubmit={submit} className="border rounded p-3 mb-4">
-          <h2 className="h6 mb-3">{editingId ? "Edit promoter" : "Register promoter"}</h2>
-          {formError && <div className="alert alert-danger py-2">{formError}</div>}
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Name</label>
-              <input className="form-control form-control-sm" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required maxLength={200} />
+        <Card title={editingId ? "Edit promoter" : "Register promoter"} className="tw:mb-4">
+          <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-3">
+            {formError && <Alert tone="danger">{formError}</Alert>}
+            <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
+              <FormField label="Name">
+                <TextInput value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required maxLength={200} />
+              </FormField>
+              <FormField label="WhatsApp number">
+                <TextInput value={form.whatsAppNumber} onChange={(e) => setForm((f) => ({ ...f, whatsAppNumber: e.target.value }))} required maxLength={32} />
+              </FormField>
+              <FormField label="Email (optional)">
+                <TextInput type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} maxLength={254} />
+              </FormField>
+              <FormField label="Commission %">
+                <TextInput type="number" min="0" max="100" step="0.01" value={form.commissionPercentage} onChange={(e) => setForm((f) => ({ ...f, commissionPercentage: e.target.value }))} required />
+              </FormField>
             </div>
-            <div className="col-md-3">
-              <label className="form-label small">WhatsApp number</label>
-              <input className="form-control form-control-sm" value={form.whatsAppNumber} onChange={(e) => setForm((f) => ({ ...f, whatsAppNumber: e.target.value }))} required maxLength={32} />
+            <div className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-3">
+              <FormField label="Address (optional)">
+                <TextInput value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} maxLength={500} />
+              </FormField>
+              <FormField label="Promoter type">
+                <SelectInput value={form.promoterType} onChange={(e) => setForm((f) => ({ ...f, promoterType: e.target.value }))}>
+                  {PROMOTER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </SelectInput>
+              </FormField>
+              <FormField label="Notes (optional)">
+                <TextInput value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} maxLength={1000} />
+              </FormField>
             </div>
-            <div className="col-md-3">
-              <label className="form-label small">Email (optional)</label>
-              <input type="email" className="form-control form-control-sm" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} maxLength={254} />
+            <div className="tw:flex tw:gap-2">
+              <PrimaryButton type="submit" disabled={busy}>{busy ? "Saving..." : "Save"}</PrimaryButton>
+              <SecondaryButton type="button" onClick={() => setShowForm(false)}>Cancel</SecondaryButton>
             </div>
-            <div className="col-md-2">
-              <label className="form-label small">Commission %</label>
-              <input type="number" min="0" max="100" step="0.01" className="form-control form-control-sm" value={form.commissionPercentage} onChange={(e) => setForm((f) => ({ ...f, commissionPercentage: e.target.value }))} required />
-            </div>
-          </div>
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Address (optional)</label>
-              <input className="form-control form-control-sm" value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} maxLength={500} />
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small">Promoter type</label>
-              <select className="form-select form-select-sm" value={form.promoterType} onChange={(e) => setForm((f) => ({ ...f, promoterType: e.target.value }))}>
-                {PROMOTER_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
-            <div className="col-md-5">
-              <label className="form-label small">Notes (optional)</label>
-              <input className="form-control form-control-sm" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} maxLength={1000} />
-            </div>
-          </div>
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Save"}</button>
-            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowForm(false)}>Cancel</button>
-          </div>
-        </form>
+          </form>
+        </Card>
       )}
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <form onSubmit={applySearch} className="d-flex gap-2">
-          <input className="form-control form-control-sm" placeholder="Name, number, or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <form onSubmit={applySearch} className="tw:flex tw:gap-2">
+          <TextInput className="tw:max-w-xs" placeholder="Name, number, or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SecondaryButton type="submit">Search</SecondaryButton>
         </form>
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </SelectInput>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No promoters match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Name</th>
                   <th>WhatsApp</th>
                   <th>Type</th>
-                  <th className="text-end">Commission</th>
+                  <th className="tw:text-right">Commission</th>
                   <th>Status</th>
-                  <th className="text-end">Codes</th>
+                  <th className="tw:text-right">Codes</th>
                   <th>Registered</th>
                   <th />
                 </tr>
@@ -197,29 +199,26 @@ export default function AdminPromotersPage() {
                     <td>{p.name}</td>
                     <td>{p.whatsAppNumber}</td>
                     <td>{p.promoterType}</td>
-                    <td className="text-end">{p.commissionPercentage}%</td>
-                    <td>{p.status}</td>
-                    <td className="text-end"><Link href={`/admin/promo-codes?promoterId=${p.id}`}>{p.promoCodeCount}</Link></td>
+                    <td className="tw:text-right">{p.commissionPercentage}%</td>
+                    <td><StatusBadge status={p.status} /></td>
+                    <td className="tw:text-right">
+                      <Link href={`/admin/promo-codes?promoterId=${p.id}`} className="tw:text-chocolate tw:hover:underline">{p.promoCodeCount}</Link>
+                    </td>
                     <td>{formatDateTime(p.createdAt)}</td>
-                    <td className="text-end">
-                      <div className="d-flex gap-1 justify-content-end">
-                        <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => startEdit(p)}>Edit</button>
+                    <td className="tw:text-right">
+                      <div className="tw:flex tw:flex-wrap tw:justify-end tw:gap-1">
+                        <Button variant="secondary" onClick={() => startEdit(p)}>Edit</Button>
                         {STATUSES.filter((s) => s !== p.status).map((s) => (
-                          <button key={s} type="button" className="btn btn-outline-secondary btn-sm" onClick={() => changeStatus(p, s)}>{s}</button>
+                          <Button key={s} variant="secondary" onClick={() => changeStatus(p, s)}>{s}</Button>
                         ))}
                       </div>
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={8} className="text-muted">No promoters match.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

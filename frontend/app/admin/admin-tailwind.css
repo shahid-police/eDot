@@ -1,0 +1,38 @@
+/*
+ * Scoped to the Admin Panel only - compiled standalone by the Tailwind CLI into a static file,
+ * linked only from app/admin/layout.js, never processed by the storefront's own build pipeline.
+ * The storefront already loads real Bootstrap 5 CSS globally via public/scss/main.scss, whose
+ * utility class names collide with Tailwind's own - .container, .rounded, .shadow, .border,
+ * .flex vs .d-flex, and the text-/bg- spacing scales all overlap. Two layers of defense:
+ *   1. Every utility here is prefixed tw-colon, e.g. tw:flex, tw:bg-white, so it can never
+ *      collide with an unprefixed Bootstrap class even if this stylesheet ever loaded somewhere
+ *      unexpected.
+ *   2. The Preflight reset layer is deliberately not imported - only theme and utilities - so no
+ *      global element reset ever touches un-migrated admin pages or the storefront.
+ */
+@import "tailwindcss/theme" layer(theme) prefix(tw);
+@import "tailwindcss/utilities" layer(utilities) prefix(tw);
+
+@theme {
+  /* E. Admin palette, per the design brief - used as tw:bg-chocolate, tw:text-gold, etc. */
+  --color-chocolate: #241b20;
+  --color-gold: #d5b477;
+  --color-ivory: #f7f4ef;
+  --color-admin-white: #ffffff;
+  --color-text-primary: #292329;
+  --color-text-secondary: #77717a;
+  --color-admin-border: #e9e4de;
+  --color-admin-success: #198754;
+  --color-admin-warning: #d99a24;
+  --color-admin-danger: #d9534f;
+  --color-admin-info: #4385b8;
+}
+
+/* Manual scoping hook (per spec) for any plain custom CSS alongside the Tailwind utilities above -
+   not load-bearing for isolation (the prefix + no-preflight already guarantee that), just the
+   conventional container the design brief asks for. */
+.admin-root {
+  background-color: var(--color-ivory);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+}

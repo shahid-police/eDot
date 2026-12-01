@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminRequest, setAdminToken } from "@/lib/admin/api";
+import FormField, { TextInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -48,64 +51,64 @@ export default function AdminLoginPage() {
     }
   }
 
-  if (pendingToken) {
-    return (
-      <div className="container py-5" style={{ maxWidth: 420 }}>
-        <h1 className="h4 mb-2">Two-factor verification</h1>
-        <p className="text-muted mb-4">Enter the 6-digit code from your authenticator app.</p>
-        <form onSubmit={submitCode} className="vstack gap-3">
-          <div>
-            <label className="form-label" htmlFor="admin-2fa-code">Authentication code</label>
-            <input
-              id="admin-2fa-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              className="form-control"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              autoFocus
-              required
-            />
-          </div>
-          {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
-          <button type="submit" className="btn btn-dark" disabled={busy || code.length !== 6}>
-            {busy ? "Verifying..." : "Verify"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-link btn-sm"
-            onClick={() => {
-              setPendingToken(null);
-              setCode("");
-              setError("");
-            }}
-          >
-            Back to sign in
-          </button>
-        </form>
-      </div>
-    );
-  }
-
   return (
-    <div className="container py-5" style={{ maxWidth: 420 }}>
-      <h1 className="h4 mb-4">Admin sign in</h1>
-      <form onSubmit={submitPassword} className="vstack gap-3">
-        <div>
-          <label className="form-label" htmlFor="admin-email">Email</label>
-          <input id="admin-email" type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} required />
+    <div className="tw:flex tw:min-h-screen tw:items-center tw:justify-center tw:bg-ivory tw:px-4">
+      <div className="tw:w-full tw:max-w-sm tw:rounded-lg tw:border tw:border-admin-border tw:bg-admin-white tw:p-6 tw:shadow-sm">
+        <div className="tw:mb-6 tw:text-center">
+          <span className="tw:text-2xl tw:font-semibold tw:tracking-wide tw:text-gold">E.</span>
+          <div className="tw:text-sm tw:text-text-secondary">Admin sign in</div>
         </div>
-        <div>
-          <label className="form-label" htmlFor="admin-password">Password</label>
-          <input id="admin-password" type="password" className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
-        <button type="submit" className="btn btn-dark" disabled={busy}>
-          {busy ? "Signing in..." : "Sign in"}
-        </button>
-      </form>
+
+        {pendingToken ? (
+          <>
+            <h1 className="tw:mb-1 tw:text-base tw:font-semibold tw:text-text-primary">Two-factor verification</h1>
+            <p className="tw:mb-4 tw:text-sm tw:text-text-secondary">Enter the 6-digit code from your authenticator app.</p>
+            <form onSubmit={submitCode} className="tw:flex tw:flex-col tw:gap-3">
+              <FormField label="Authentication code" htmlFor="admin-2fa-code">
+                <TextInput
+                  id="admin-2fa-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  autoFocus
+                  required
+                />
+              </FormField>
+              {error && <Alert tone="danger">{error}</Alert>}
+              <PrimaryButton type="submit" disabled={busy || code.length !== 6} className="tw:w-full">
+                {busy ? "Verifying..." : "Verify"}
+              </PrimaryButton>
+              <button
+                type="button"
+                className="tw:cursor-pointer tw:text-sm tw:text-text-secondary tw:hover:text-chocolate tw:hover:underline"
+                onClick={() => {
+                  setPendingToken(null);
+                  setCode("");
+                  setError("");
+                }}
+              >
+                Back to sign in
+              </button>
+            </form>
+          </>
+        ) : (
+          <form onSubmit={submitPassword} className="tw:flex tw:flex-col tw:gap-3">
+            <FormField label="Email" htmlFor="admin-email">
+              <TextInput id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </FormField>
+            <FormField label="Password" htmlFor="admin-password">
+              <TextInput id="admin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </FormField>
+            {error && <Alert tone="danger">{error}</Alert>}
+            <PrimaryButton type="submit" disabled={busy} className="tw:w-full">
+              {busy ? "Signing in..." : "Sign in"}
+            </PrimaryButton>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

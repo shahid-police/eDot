@@ -2,27 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import StatCard from "@/components/admin/ui/StatCard";
+import { SecondaryButton } from "@/components/admin/ui/Button";
+import { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 
 const SUBSCRIPTION_STATUSES = ["Active", "Notified", "Unsubscribed"];
 const NOTIFICATION_STATUSES = ["Pending", "Queued", "Sent", "Delivered", "Read", "Failed"];
 
-function StatusBadge({ status }) {
-  const tone = {
-    Active: "text-bg-primary",
-    Notified: "text-bg-success",
-    Unsubscribed: "text-bg-secondary",
-    Pending: "text-bg-secondary",
-    Queued: "text-bg-info",
-    Sent: "text-bg-primary",
-    Delivered: "text-bg-success",
-    Read: "text-bg-success",
-    Failed: "text-bg-danger",
-  }[status] || "text-bg-secondary";
-
-  return <span className={`badge ${tone}`}>{status}</span>;
-}
+const STATUS_TONE = {
+  Active: "info",
+  Notified: "success",
+  Unsubscribed: "neutral",
+  Pending: "neutral",
+  Queued: "info",
+  Sent: "info",
+  Delivered: "success",
+  Read: "success",
+  Failed: "danger",
+};
 
 export default function AdminBackInStockPage() {
   const [summary, setSummary] = useState(null);
@@ -75,76 +79,54 @@ export default function AdminBackInStockPage() {
   const notifTotalPages = notifResult ? Math.max(1, Math.ceil(notifResult.totalCount / PAGE_SIZE)) : 1;
 
   const stats = summary && [
-    ["Active subscriptions", summary.activeSubscriptions],
-    ["Notified", summary.notifiedSubscriptions],
-    ["Unsubscribed", summary.unsubscribedSubscriptions],
-    ["Pending sends", summary.pendingNotifications],
-    ["Queued", summary.queuedNotifications],
-    ["Sent", summary.sentNotifications],
-    ["Delivered", summary.deliveredNotifications],
-    ["Read", summary.readNotifications],
-    ["Failed", summary.failedNotifications],
+    ["Active subscriptions", summary.activeSubscriptions, "icon-return", "info"],
+    ["Notified", summary.notifiedSubscriptions, "icon-check-circle", "success"],
+    ["Unsubscribed", summary.unsubscribedSubscriptions, "icon-close", "neutral"],
+    ["Pending sends", summary.pendingNotifications, "icon-clip-board", "warning"],
+    ["Queued", summary.queuedNotifications, "icon-thunder", "info"],
+    ["Sent", summary.sentNotifications, "icon-send", "info"],
+    ["Delivered", summary.deliveredNotifications, "icon-delivery", "success"],
+    ["Read", summary.readNotifications, "icon-note", "success"],
+    ["Failed", summary.failedNotifications, "icon-shield", "danger"],
   ];
 
   return (
     <div>
-      <h1 className="h4 mb-3">Back in Stock</h1>
+      <PageHeader title="Back in Stock" description="WhatsApp restock subscriptions and their notification history." />
 
-      {summaryError && <div className="alert alert-danger">{summaryError}</div>}
-      {!summary && !summaryError && <p>Loading...</p>}
+      {summaryError && <ErrorState message={summaryError} />}
+      {!summary && !summaryError && <LoadingState />}
       {stats && (
-        <div className="row g-3 mb-4">
-          {stats.map(([label, value]) => (
-            <div key={label} className="col-6 col-md-4 col-xl-3">
-              <div className="card h-100">
-                <div className="card-body">
-                  <div className="small text-muted">{label}</div>
-                  <div className="fs-5 fw-semibold">{value}</div>
-                </div>
-              </div>
-            </div>
+        <div className="tw:mb-6 tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-3 tw:xl:grid-cols-5">
+          {stats.map(([label, value, icon, tone]) => (
+            <StatCard key={label} label={label} value={value} icon={icon} tone={tone} />
           ))}
         </div>
       )}
 
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <h2 className="h6 mb-0">Subscriptions</h2>
-        <button
-          className="btn btn-sm btn-outline-secondary"
-          onClick={() => setSummaryReload((n) => n + 1)}
-          type="button"
-        >
-          Refresh stats
-        </button>
+      <div className="tw:mb-2 tw:flex tw:items-center tw:justify-between">
+        <h2 className="tw:text-sm tw:font-semibold tw:text-text-primary">Subscriptions</h2>
+        <SecondaryButton onClick={() => setSummaryReload((n) => n + 1)}>Refresh stats</SecondaryButton>
       </div>
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <form onSubmit={applySubSearch} className="d-flex gap-2">
-          <input
-            className="form-control form-control-sm"
-            placeholder="Customer, number, or product"
-            value={subSearch}
-            onChange={(e) => setSubSearch(e.target.value)}
-          />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
-        </form>
-        <select
-          className="form-select form-select-sm w-auto"
-          value={subStatus}
-          onChange={(e) => { setSubPage(1); setSubStatus(e.target.value); }}
-        >
+      <form onSubmit={applySubSearch} className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <TextInput className="tw:max-w-xs" placeholder="Customer, number, or product" value={subSearch} onChange={(e) => setSubSearch(e.target.value)} />
+        <SecondaryButton type="submit">Search</SecondaryButton>
+        <SelectInput className="tw:w-auto" value={subStatus} onChange={(e) => { setSubPage(1); setSubStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {SUBSCRIPTION_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </div>
+        </SelectInput>
+      </form>
 
-      {subError && <div className="alert alert-danger">{subError}</div>}
-      {!subResult && !subError && <p>Loading...</p>}
+      {subError && <ErrorState message={subError} />}
+      {!subResult && !subError && <LoadingState />}
 
       {subResult && (
         <>
-          <div className="table-responsive mb-2">
-            <table className="table table-sm align-middle">
+          {subResult.items.length === 0 ? (
+            <EmptyState message="No subscriptions match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Product</th>
@@ -162,56 +144,52 @@ export default function AdminBackInStockPage() {
                     <td>{s.productName}{s.variantName ? ` - ${s.variantName}` : ""}</td>
                     <td>{s.customerName}</td>
                     <td>{s.whatsAppNumber}</td>
-                    <td><StatusBadge status={s.status} /></td>
+                    <td><StatusBadge status={s.status} tone={STATUS_TONE[s.status]} /></td>
                     <td>{formatDateTime(s.subscribedAt)}</td>
                     <td>{formatDateTime(s.notifiedAt)}</td>
-                    <td className="text-end">
-                      <a className="btn btn-sm btn-success" href={s.whatsAppChatUrl} target="whatsapp-chat" rel="noopener noreferrer">
+                    <td className="tw:text-right">
+                      <a
+                        className="tw:inline-flex tw:items-center tw:justify-center tw:rounded-md tw:bg-admin-success tw:px-3 tw:py-1.5 tw:text-sm tw:font-medium tw:text-admin-white tw:hover:brightness-90"
+                        href={s.whatsAppChatUrl}
+                        target="whatsapp-chat"
+                        rel="noopener noreferrer"
+                      >
                         WhatsApp
                       </a>
                     </td>
                   </tr>
                 ))}
-                {subResult.items.length === 0 && (
-                  <tr><td colSpan={7} className="text-muted">No subscriptions match.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2 mb-4">
-            <button className="btn btn-outline-dark btn-sm" disabled={subPage <= 1} onClick={() => setSubPage(subPage - 1)}>Previous</button>
-            <span className="small">Page {subPage} of {subTotalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={subPage >= subTotalPages} onClick={() => setSubPage(subPage + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={subPage} totalPages={subTotalPages} onPrevious={() => setSubPage(subPage - 1)} onNext={() => setSubPage(subPage + 1)} />
         </>
       )}
 
-      <h2 className="h6 mb-2">Notification history</h2>
+      <h2 className="tw:mt-6 tw:mb-2 tw:text-sm tw:font-semibold tw:text-text-primary">Notification history</h2>
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <select
-          className="form-select form-select-sm w-auto"
-          value={notifStatus}
-          onChange={(e) => { setNotifPage(1); setNotifStatus(e.target.value); }}
-        >
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:gap-2">
+        <SelectInput className="tw:w-auto" value={notifStatus} onChange={(e) => { setNotifPage(1); setNotifStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {NOTIFICATION_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </SelectInput>
       </div>
 
-      {notifError && <div className="alert alert-danger">{notifError}</div>}
-      {!notifResult && !notifError && <p>Loading...</p>}
+      {notifError && <ErrorState message={notifError} />}
+      {!notifResult && !notifError && <LoadingState />}
 
       {notifResult && (
         <>
-          <div className="table-responsive mb-2">
-            <table className="table table-sm align-middle">
+          {notifResult.items.length === 0 ? (
+            <EmptyState message="No notifications match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Product</th>
                   <th>WhatsApp number</th>
                   <th>Status</th>
-                  <th className="text-end">Retries</th>
+                  <th className="tw:text-right">Retries</th>
                   <th>Sent</th>
                   <th>Delivered</th>
                   <th>Failure reason</th>
@@ -222,24 +200,17 @@ export default function AdminBackInStockPage() {
                   <tr key={n.id}>
                     <td>{n.productName}</td>
                     <td>{n.whatsAppNumber}</td>
-                    <td><StatusBadge status={n.status} /></td>
-                    <td className="text-end">{n.retryCount}</td>
+                    <td><StatusBadge status={n.status} tone={STATUS_TONE[n.status]} /></td>
+                    <td className="tw:text-right">{n.retryCount}</td>
                     <td>{formatDateTime(n.sentAt)}</td>
                     <td>{formatDateTime(n.deliveredAt)}</td>
-                    <td className="text-danger small">{n.failureReason || "-"}</td>
+                    <td className="tw:text-sm tw:text-admin-danger">{n.failureReason || "-"}</td>
                   </tr>
                 ))}
-                {notifResult.items.length === 0 && (
-                  <tr><td colSpan={7} className="text-muted">No notifications match.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={notifPage <= 1} onClick={() => setNotifPage(notifPage - 1)}>Previous</button>
-            <span className="small">Page {notifPage} of {notifTotalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={notifPage >= notifTotalPages} onClick={() => setNotifPage(notifPage + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={notifPage} totalPages={notifTotalPages} onPrevious={() => setNotifPage(notifPage - 1)} onNext={() => setNotifPage(notifPage + 1)} />
         </>
       )}
     </div>

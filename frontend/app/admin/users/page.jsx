@@ -2,6 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Button from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const EMPTY_FORM = { email: "", firstName: "", lastName: "", password: "", roleIds: [] };
@@ -104,67 +114,63 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h1 className="h4 mb-0">Admin Users</h1>
-        <button type="button" className="btn btn-dark btn-sm" onClick={() => setShowForm((v) => !v)}>
-          {showForm ? "Cancel" : "New admin"}
-        </button>
-      </div>
+      <PageHeader
+        title="Admin Users"
+        actions={<PrimaryButton onClick={() => setShowForm((v) => !v)}>{showForm ? "Cancel" : "New admin"}</PrimaryButton>}
+      />
 
       {showForm && (
-        <form onSubmit={createAdmin} className="border rounded p-3 mb-4">
-          {formError && <div className="alert alert-danger py-2">{formError}</div>}
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Email</label>
-              <input type="email" className="form-control form-control-sm" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} required maxLength={254} />
+        <Card className="tw:mb-4">
+          <form onSubmit={createAdmin} className="tw:flex tw:flex-col tw:gap-3">
+            {formError && <Alert tone="danger">{formError}</Alert>}
+            <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
+              <FormField label="Email">
+                <TextInput type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} required maxLength={254} />
+              </FormField>
+              <FormField label="First name">
+                <TextInput value={form.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} required maxLength={100} />
+              </FormField>
+              <FormField label="Last name">
+                <TextInput value={form.lastName} onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} required maxLength={100} />
+              </FormField>
+              <FormField label="Temporary password">
+                <TextInput type="text" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} required minLength={12} />
+              </FormField>
             </div>
-            <div className="col-md-3">
-              <label className="form-label small">First name</label>
-              <input className="form-control form-control-sm" value={form.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} required maxLength={100} />
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small">Last name</label>
-              <input className="form-control form-control-sm" value={form.lastName} onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} required maxLength={100} />
-            </div>
-            <div className="col-md-2">
-              <label className="form-label small">Temporary password</label>
-              <input type="text" className="form-control form-control-sm" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} required minLength={12} />
-            </div>
-          </div>
-          <div className="mb-2">
-            <label className="form-label small d-block">Roles</label>
-            <div className="d-flex flex-wrap gap-3">
-              {roles?.map((r) => (
-                <div className="form-check" key={r.id}>
-                  <input
-                    type="checkbox"
-                    className="form-check-input"
-                    id={`new-role-${r.id}`}
-                    checked={form.roleIds.includes(r.id)}
-                    onChange={() => toggleRole(r.id)}
-                  />
-                  <label className="form-check-label small" htmlFor={`new-role-${r.id}`}>{r.name}</label>
-                </div>
-              ))}
-            </div>
-          </div>
-          <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Create admin"}</button>
-        </form>
+            <FormField label="Roles">
+              <div className="tw:flex tw:flex-wrap tw:gap-3">
+                {roles?.map((r) => (
+                  <label key={r.id} className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-text-primary">
+                    <input
+                      type="checkbox"
+                      className="tw:h-4 tw:w-4 tw:accent-gold"
+                      checked={form.roleIds.includes(r.id)}
+                      onChange={() => toggleRole(r.id)}
+                    />
+                    {r.name}
+                  </label>
+                ))}
+              </div>
+            </FormField>
+            <PrimaryButton type="submit" disabled={busy} className="tw:w-fit">{busy ? "Saving..." : "Create admin"}</PrimaryButton>
+          </form>
+        </Card>
       )}
 
-      <form onSubmit={applySearch} className="d-flex gap-2 mb-3">
-        <input className="form-control form-control-sm" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+      <form onSubmit={applySearch} className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <TextInput className="tw:max-w-xs" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <SecondaryButton type="submit">Search</SecondaryButton>
       </form>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No admins match." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Name</th>
@@ -181,22 +187,23 @@ export default function AdminUsersPage() {
                     <td>{admin.firstName} {admin.lastName}</td>
                     <td>{admin.email}</td>
                     <td>
-                      <div className="d-flex flex-wrap gap-1">
+                      <div className="tw:flex tw:flex-wrap tw:gap-1">
                         {admin.roles.map((r) => (
-                          <span key={r.id} className="badge bg-dark d-flex align-items-center gap-1">
+                          <span key={r.id} className="tw:inline-flex tw:items-center tw:gap-1 tw:rounded-full tw:bg-chocolate tw:px-2 tw:py-0.5 tw:text-xs tw:text-admin-white">
                             {r.name}
                             <button
                               type="button"
-                              className="btn-close btn-close-white"
-                              style={{ fontSize: 8 }}
                               aria-label={`Remove ${r.name}`}
                               onClick={() => removeRole(admin, r.id)}
-                            />
+                              className="tw:cursor-pointer tw:text-admin-white/70 tw:hover:text-admin-white"
+                            >
+                              &times;
+                            </button>
                           </span>
                         ))}
                       </div>
-                      <select
-                        className="form-select form-select-sm mt-1"
+                      <SelectInput
+                        className="tw:mt-1 tw:w-auto"
                         value=""
                         onChange={(e) => e.target.value && assignRole(admin, Number(e.target.value))}
                       >
@@ -204,28 +211,23 @@ export default function AdminUsersPage() {
                         {roles?.filter((r) => !admin.roles.some((ar) => ar.id === r.id)).map((r) => (
                           <option key={r.id} value={r.id}>{r.name}</option>
                         ))}
-                      </select>
+                      </SelectInput>
                     </td>
-                    <td>{admin.isActive ? <span className="badge bg-success">Active</span> : <span className="badge bg-secondary">Inactive</span>}</td>
+                    <td><StatusBadge status={admin.isActive ? "Active" : "Inactive"} /></td>
                     <td>{formatDateTime(admin.createdAt)}</td>
-                    <td className="text-end">
+                    <td className="tw:text-right">
                       {admin.isActive ? (
-                        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setActive(admin, false)}>Deactivate</button>
+                        <Button variant="secondary" onClick={() => setActive(admin, false)}>Deactivate</Button>
                       ) : (
-                        <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => setActive(admin, true)}>Activate</button>
+                        <Button variant="secondary" onClick={() => setActive(admin, true)}>Activate</Button>
                       )}
                     </td>
                   </tr>
                 ))}
-                {result.items.length === 0 && <tr><td colSpan={6} className="text-muted">No admins match.</td></tr>}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

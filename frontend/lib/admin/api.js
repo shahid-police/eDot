@@ -17,6 +17,21 @@ export function getAdminToken() {
   }
 }
 
+// Decodes the email claim out of the admin JWT for display only (e.g. "signed in as..." in the
+// header) - never used for any authorization decision, the backend already enforces that on every
+// request regardless of what this shows.
+export function getAdminEmailFromToken() {
+  const token = getAdminToken();
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    return json.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function setAdminToken(token) {
   try {
     window.sessionStorage.setItem(TOKEN_KEY, token);

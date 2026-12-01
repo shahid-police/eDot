@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 50;
 
@@ -22,16 +26,25 @@ export default function AdminAuditPage() {
 
   return (
     <div>
-      <h1 className="h4 mb-3">Audit log</h1>
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      <PageHeader title="Audit log" description="Every change made by an admin, most recent first." />
+
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm">
+          {result.items.length === 0 ? (
+            <EmptyState message="No audit entries yet." />
+          ) : (
+            <DataTable>
               <thead>
-                <tr><th>When</th><th>Admin</th><th>Action</th><th>Entity</th><th>Summary</th></tr>
+                <tr>
+                  <th>When</th>
+                  <th>Admin</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>Summary</th>
+                </tr>
               </thead>
               <tbody>
                 {result.items.map((entry) => (
@@ -40,17 +53,13 @@ export default function AdminAuditPage() {
                     <td>{entry.adminEmail}</td>
                     <td>{entry.action}</td>
                     <td>{entry.entityType}{entry.entityId ? ` #${entry.entityId}` : ""}</td>
-                    <td className="small">{entry.summary}</td>
+                    <td className="tw:text-text-secondary">{entry.summary}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>

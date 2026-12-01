@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import StatCard from "@/components/admin/ui/StatCard";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import { LoadingState } from "@/components/admin/ui/States";
 
 export default function AdminWalletSettingsPage() {
   const [settings, setSettings] = useState(null);
@@ -55,112 +62,85 @@ export default function AdminWalletSettingsPage() {
   }
 
   if (!form) {
-    return <p>{error || "Loading..."}</p>;
+    return <LoadingState label={error || "Loading..."} />;
   }
 
   return (
     <div>
-      <h1 className="h4 mb-3">Wallet &amp; Loyalty Settings</h1>
+      <PageHeader title="Wallet & Loyalty Settings" description="Store-credit reward policy and outstanding liability." />
 
       {liability && (
-        <div className="row g-3 mb-4">
-          <div className="col-md-3">
-            <div className="border rounded p-3 text-center">
-              <div className="text-muted small">Outstanding liability</div>
-              <div className="fs-5 fw-semibold">{liability.totalOutstandingBalance.toLocaleString()}</div>
-            </div>
-          </div>
-          <div className="col-md-3">
-            <div className="border rounded p-3 text-center">
-              <div className="text-muted small">Wallets with activity</div>
-              <div className="fs-5">{liability.walletCount}</div>
-            </div>
-          </div>
-          <div className="col-md-3">
-            <div className="border rounded p-3 text-center">
-              <div className="text-muted small">Ever credited</div>
-              <div className="fs-5">{liability.totalEverCredited.toLocaleString()}</div>
-            </div>
-          </div>
-          <div className="col-md-3">
-            <div className="border rounded p-3 text-center">
-              <div className="text-muted small">Ever redeemed</div>
-              <div className="fs-5">{liability.totalEverRedeemed.toLocaleString()}</div>
-            </div>
-          </div>
+        <div className="tw:mb-6 tw:grid tw:grid-cols-2 tw:gap-3 tw:md:grid-cols-4">
+          <StatCard label="Outstanding liability" value={liability.totalOutstandingBalance.toLocaleString()} icon="icon-credit-card" tone="danger" />
+          <StatCard label="Wallets with activity" value={liability.walletCount} icon="icon-user-2" tone="info" />
+          <StatCard label="Ever credited" value={liability.totalEverCredited.toLocaleString()} icon="icon-gift" tone="success" />
+          <StatCard label="Ever redeemed" value={liability.totalEverRedeemed.toLocaleString()} icon="icon-return" tone="gold" />
         </div>
       )}
 
-      <form onSubmit={save} className="border rounded p-3" style={{ maxWidth: 600 }}>
-        {error && <div className="alert alert-danger py-2">{error}</div>}
-        {success && <div className="alert alert-success py-2">{success}</div>}
+      <Card className="tw:max-w-xl">
+        <form onSubmit={save} className="tw:flex tw:flex-col tw:gap-3">
+          {error && <Alert tone="danger">{error}</Alert>}
+          {success && <Alert tone="success">{success}</Alert>}
 
-        <div className="form-check form-switch mb-3">
-          <input
-            className="form-check-input"
-            type="checkbox"
-            id="wallet-active"
-            checked={form.isWalletActive}
-            onChange={(e) => setForm((f) => ({ ...f, isWalletActive: e.target.checked }))}
-          />
-          <label className="form-check-label" htmlFor="wallet-active">Wallet is active</label>
-        </div>
+          <label className="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-text-primary">
+            <input
+              type="checkbox"
+              className="tw:h-4 tw:w-4 tw:accent-gold"
+              checked={form.isWalletActive}
+              onChange={(e) => setForm((f) => ({ ...f, isWalletActive: e.target.checked }))}
+            />
+            Wallet is active
+          </label>
 
-        <div className="mb-3">
-          <label className="form-label small">Reward percentage</label>
-          <input
-            type="number" min="0" max="100" step="0.01"
-            className="form-control form-control-sm"
-            value={form.rewardPercentage}
-            onChange={(e) => setForm((f) => ({ ...f, rewardPercentage: e.target.value }))}
-            required
-          />
-        </div>
+          <FormField label="Reward percentage">
+            <TextInput
+              type="number" min="0" max="100" step="0.01"
+              value={form.rewardPercentage}
+              onChange={(e) => setForm((f) => ({ ...f, rewardPercentage: e.target.value }))}
+              required
+            />
+          </FormField>
 
-        <div className="mb-3">
-          <label className="form-label small">Minimum eligible purchase amount (optional)</label>
-          <input
-            type="number" min="0" step="0.01"
-            className="form-control form-control-sm"
-            value={form.minimumEligiblePurchaseAmount}
-            onChange={(e) => setForm((f) => ({ ...f, minimumEligiblePurchaseAmount: e.target.value }))}
-          />
-        </div>
+          <FormField label="Minimum eligible purchase amount (optional)">
+            <TextInput
+              type="number" min="0" step="0.01"
+              value={form.minimumEligiblePurchaseAmount}
+              onChange={(e) => setForm((f) => ({ ...f, minimumEligiblePurchaseAmount: e.target.value }))}
+            />
+          </FormField>
 
-        <div className="mb-3">
-          <label className="form-label small">Maximum reward per order (optional)</label>
-          <input
-            type="number" min="0" step="0.01"
-            className="form-control form-control-sm"
-            value={form.maximumRewardPerOrder}
-            onChange={(e) => setForm((f) => ({ ...f, maximumRewardPerOrder: e.target.value }))}
-          />
-        </div>
+          <FormField label="Maximum reward per order (optional)">
+            <TextInput
+              type="number" min="0" step="0.01"
+              value={form.maximumRewardPerOrder}
+              onChange={(e) => setForm((f) => ({ ...f, maximumRewardPerOrder: e.target.value }))}
+            />
+          </FormField>
 
-        <div className="mb-3">
-          <label className="form-label small">Maximum redemption % of order (optional)</label>
-          <input
-            type="number" min="0" max="100" step="0.01"
-            className="form-control form-control-sm"
-            value={form.maximumRedemptionPercentagePerOrder}
-            onChange={(e) => setForm((f) => ({ ...f, maximumRedemptionPercentagePerOrder: e.target.value }))}
-          />
-        </div>
+          <FormField label="Maximum redemption % of order (optional)">
+            <TextInput
+              type="number" min="0" max="100" step="0.01"
+              value={form.maximumRedemptionPercentagePerOrder}
+              onChange={(e) => setForm((f) => ({ ...f, maximumRedemptionPercentagePerOrder: e.target.value }))}
+            />
+          </FormField>
 
-        <div className="mb-3">
-          <label className="form-label small">Return window (days before a reward becomes available)</label>
-          <input
-            type="number" min="0"
-            className="form-control form-control-sm"
-            value={form.returnWindowDays}
-            onChange={(e) => setForm((f) => ({ ...f, returnWindowDays: e.target.value }))}
-            required
-          />
-        </div>
+          <FormField label="Return window (days before a reward becomes available)">
+            <TextInput
+              type="number" min="0"
+              value={form.returnWindowDays}
+              onChange={(e) => setForm((f) => ({ ...f, returnWindowDays: e.target.value }))}
+              required
+            />
+          </FormField>
 
-        <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Save settings"}</button>
-        {settings && <span className="text-muted small ms-2">Last updated {formatDateTime(settings.updatedAt)}</span>}
-      </form>
+          <div className="tw:flex tw:items-center tw:gap-3">
+            <PrimaryButton type="submit" disabled={busy}>{busy ? "Saving..." : "Save settings"}</PrimaryButton>
+            {settings && <span className="tw:text-xs tw:text-text-secondary">Last updated {formatDateTime(settings.updatedAt)}</span>}
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

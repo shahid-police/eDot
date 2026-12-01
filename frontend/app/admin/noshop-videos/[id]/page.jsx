@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import NoShopVideoForm, { fromApi } from "@/components/admin/NoShopVideoForm";
 import { adminRequest } from "@/lib/admin/api";
+import { LoadingState, ErrorState } from "@/components/admin/ui/States";
 
 export default function EditNoShopVideoPage() {
   const { id } = useParams();
@@ -18,8 +19,8 @@ export default function EditNoShopVideoPage() {
     return () => { active = false; };
   }, [id]);
 
-  if (error) return <div className="alert alert-danger">{error}</div>;
-  if (!video) return <p>Loading...</p>;
+  if (error) return <ErrorState message={error} />;
+  if (!video) return <LoadingState />;
 
   return <NoShopVideoForm key={video.id} videoId={video.id} initial={fromApi(video)} />;
 }

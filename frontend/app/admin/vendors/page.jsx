@@ -3,6 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import { TextInput, SelectInput } from "@/components/admin/ui/FormField";
+import { PrimaryButton, SecondaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import Pagination from "@/components/admin/ui/Pagination";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const PAGE_SIZE = 25;
 const STATUSES = ["Active", "Suspended", "Deactivated"];
@@ -37,33 +46,32 @@ export default function AdminVendorsPage() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h4 mb-0">Vendors</h1>
-        <button className="btn btn-dark btn-sm" onClick={() => setShowCreate(true)}>Create vendor</button>
-      </div>
+      <PageHeader title="Vendors" actions={<PrimaryButton onClick={() => setShowCreate(true)}>Create vendor</PrimaryButton>} />
 
       {showCreate && (
         <CreateVendorForm onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />
       )}
 
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <select className="form-select form-select-sm w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <SelectInput className="tw:w-auto" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <form onSubmit={applySearch} className="d-flex gap-2">
-          <input className="form-control form-control-sm" placeholder="Shop name, email or code" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-outline-dark btn-sm" type="submit">Search</button>
+        </SelectInput>
+        <form onSubmit={applySearch} className="tw:flex tw:gap-2">
+          <TextInput className="tw:max-w-xs" placeholder="Shop name, email or code" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SecondaryButton type="submit">Search</SecondaryButton>
         </form>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!result && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!result && !error && <LoadingState />}
 
       {result && (
         <>
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
+          {result.items.length === 0 ? (
+            <EmptyState message="No vendors yet." />
+          ) : (
+            <DataTable>
               <thead>
                 <tr>
                   <th>Shop</th>
@@ -78,26 +86,19 @@ export default function AdminVendorsPage() {
               <tbody>
                 {result.items.map((v) => (
                   <tr key={v.id}>
-                    <td><Link href={`/admin/vendors/${v.id}`}>{v.shopName}</Link></td>
+                    <td><Link href={`/admin/vendors/${v.id}`} className="tw:font-medium tw:text-chocolate tw:hover:underline">{v.shopName}</Link></td>
                     <td>{v.vendorCode}</td>
                     <td>{v.email}</td>
-                    <td>{v.status}</td>
+                    <td><StatusBadge status={v.status} /></td>
                     <td>{v.submissionCount}</td>
                     <td>{v.pendingSubmissionCount}</td>
                     <td>{formatDateTime(v.createdAt)}</td>
                   </tr>
                 ))}
-                {result.items.length === 0 && (
-                  <tr><td colSpan={7} className="text-muted">No vendors yet.</td></tr>
-                )}
               </tbody>
-            </table>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-outline-dark btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span className="small">Page {page} of {totalPages}</span>
-            <button className="btn btn-outline-dark btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+            </DataTable>
+          )}
+          <Pagination page={page} totalPages={totalPages} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} />
         </>
       )}
     </div>
@@ -126,37 +127,33 @@ function CreateVendorForm({ onClose, onCreated }) {
 
   if (result) {
     return (
-      <div className="alert alert-success">
-        <p className="mb-2">Vendor <strong>{result.vendor.shopName}</strong> ({result.vendor.vendorCode}) created.</p>
-        <p className="mb-2">
+      <Alert tone="success" className="tw:mb-3">
+        <p className="tw:mb-2">Vendor <strong>{result.vendor.shopName}</strong> ({result.vendor.vendorCode}) created.</p>
+        <p className="tw:mb-2">
           Temporary password (communicate this to the vendor securely - it will not be shown again):
           {" "}<code>{result.temporaryPassword}</code>
         </p>
-        <button className="btn btn-sm btn-dark" onClick={onCreated}>Done</button>
-      </div>
+        <PrimaryButton onClick={onCreated}>Done</PrimaryButton>
+      </Alert>
     );
   }
 
   return (
-    <form onSubmit={submit} className="border rounded p-3 mb-3 vstack gap-2" style={{ maxWidth: 480 }}>
-      <div className="d-flex justify-content-between">
-        <strong>Create vendor</strong>
-        <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
-      </div>
-      <input className="form-control form-control-sm" placeholder="Email" type="email"
-        value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-      <input className="form-control form-control-sm" placeholder="Shop name"
-        value={form.shopName} onChange={(e) => setForm({ ...form, shopName: e.target.value })} required />
-      <input className="form-control form-control-sm" placeholder="Contact person"
-        value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} required />
-      <input className="form-control form-control-sm" placeholder="Phone"
-        value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
-      <input className="form-control form-control-sm" placeholder="Address (optional)"
-        value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-      <input className="form-control form-control-sm" placeholder="City (optional)"
-        value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-      {error && <div className="alert alert-danger py-2 mb-0">{error}</div>}
-      <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Creating..." : "Create vendor"}</button>
-    </form>
+    <Card className="tw:mb-3 tw:max-w-md">
+      <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-2">
+        <div className="tw:flex tw:items-center tw:justify-between">
+          <strong className="tw:text-sm tw:text-text-primary">Create vendor</strong>
+          <button type="button" aria-label="Close" onClick={onClose} className="tw:cursor-pointer tw:text-text-secondary tw:hover:text-text-primary">&times;</button>
+        </div>
+        <TextInput placeholder="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+        <TextInput placeholder="Shop name" value={form.shopName} onChange={(e) => setForm({ ...form, shopName: e.target.value })} required />
+        <TextInput placeholder="Contact person" value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} required />
+        <TextInput placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+        <TextInput placeholder="Address (optional)" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+        <TextInput placeholder="City (optional)" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+        {error && <Alert tone="danger">{error}</Alert>}
+        <PrimaryButton type="submit" disabled={busy}>{busy ? "Creating..." : "Create vendor"}</PrimaryButton>
+      </form>
+    </Card>
   );
 }

@@ -2,6 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { adminRequest, formatDateTime } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import { LoadingState, ErrorState } from "@/components/admin/ui/States";
 
 export default function AdminRolesPage() {
   const [roles, setRoles] = useState(null);
@@ -108,102 +115,97 @@ export default function AdminRolesPage() {
 
   return (
     <div>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h1 className="h4 mb-0">Roles &amp; Permissions</h1>
-        <button type="button" className="btn btn-dark btn-sm" onClick={() => setShowForm((v) => !v)}>
-          {showForm ? "Cancel" : "New role"}
-        </button>
-      </div>
+      <PageHeader
+        title="Roles & Permissions"
+        actions={<PrimaryButton onClick={() => setShowForm((v) => !v)}>{showForm ? "Cancel" : "New role"}</PrimaryButton>}
+      />
 
       {showForm && (
-        <form onSubmit={createRole} className="border rounded p-3 mb-4">
-          <div className="row g-2 mb-2">
-            <div className="col-md-4">
-              <label className="form-label small">Name</label>
-              <input className="form-control form-control-sm" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required maxLength={50} />
+        <Card className="tw:mb-4">
+          <form onSubmit={createRole} className="tw:flex tw:flex-col tw:gap-3">
+            <div className="tw:grid tw:grid-cols-1 tw:gap-3 tw:md:grid-cols-3">
+              <FormField label="Name" className="tw:md:col-span-1">
+                <TextInput value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required maxLength={50} />
+              </FormField>
+              <FormField label="Description (optional)" className="tw:md:col-span-2">
+                <TextInput value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} maxLength={300} />
+              </FormField>
             </div>
-            <div className="col-md-8">
-              <label className="form-label small">Description (optional)</label>
-              <input className="form-control form-control-sm" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} maxLength={300} />
-            </div>
-          </div>
-          {formError && <div className="alert alert-danger py-2">{formError}</div>}
-          <button type="submit" className="btn btn-dark btn-sm" disabled={busy}>{busy ? "Saving..." : "Create role"}</button>
-        </form>
+            {formError && <Alert tone="danger">{formError}</Alert>}
+            <PrimaryButton type="submit" disabled={busy} className="tw:w-fit">{busy ? "Saving..." : "Create role"}</PrimaryButton>
+          </form>
+        </Card>
       )}
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {!roles && !error && <p>Loading...</p>}
+      {error && <ErrorState message={error} />}
+      {!roles && !error && <LoadingState />}
 
       {roles && (
-        <div className="row g-3">
-          <div className="col-md-4">
-            <div className="table-responsive">
-              <table className="table table-sm align-middle">
-                <thead>
-                  <tr>
-                    <th>Role</th>
-                    <th className="text-end">Admins</th>
-                    <th />
+        <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-5">
+          <div className="tw:md:col-span-2">
+            <DataTable>
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th className="tw:text-right">Admins</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {roles.map((r) => (
+                  <tr
+                    key={r.id}
+                    onClick={() => setSelectedRoleId(r.id)}
+                    className={`tw:cursor-pointer ${r.id === selectedRoleId ? "tw:bg-ivory" : ""}`}
+                  >
+                    <td>
+                      {r.name}
+                      {r.isSystemRole && (
+                        <span className="tw:ml-2 tw:inline-flex tw:items-center tw:rounded-full tw:bg-text-secondary/10 tw:px-2 tw:py-0.5 tw:text-xs tw:text-text-secondary">built-in</span>
+                      )}
+                      {r.description && <div className="tw:text-xs tw:text-text-secondary">{r.description}</div>}
+                    </td>
+                    <td className="tw:text-right">{r.adminUserCount}</td>
+                    <td className="tw:text-right">
+                      {!r.isSystemRole && (
+                        <Button variant="outlineDanger" onClick={(e) => { e.stopPropagation(); deleteRole(r); }}>Delete</Button>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {roles.map((r) => (
-                    <tr key={r.id} className={r.id === selectedRoleId ? "table-active" : ""} style={{ cursor: "pointer" }} onClick={() => setSelectedRoleId(r.id)}>
-                      <td>
-                        {r.name}
-                        {r.isSystemRole && <span className="badge bg-secondary ms-2">built-in</span>}
-                        {r.description && <div className="text-muted small">{r.description}</div>}
-                      </td>
-                      <td className="text-end">{r.adminUserCount}</td>
-                      <td className="text-end">
-                        {!r.isSystemRole && (
-                          <button type="button" className="btn btn-outline-danger btn-sm" onClick={(e) => { e.stopPropagation(); deleteRole(r); }}>
-                            Delete
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </DataTable>
           </div>
 
-          <div className="col-md-8">
-            {!selectedRole && <p className="text-muted">Select a role to view or edit its permissions.</p>}
+          <div className="tw:md:col-span-3">
+            {!selectedRole && <p className="tw:text-sm tw:text-text-secondary">Select a role to view or edit its permissions.</p>}
             {selectedRole && (
-              <div className="border rounded p-3">
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <h2 className="h6 mb-0">Permissions for {selectedRole.name}</h2>
-                  <small className="text-muted">Created {formatDateTime(selectedRole.createdAt)}</small>
+              <Card>
+                <div className="tw:mb-3 tw:flex tw:items-center tw:justify-between">
+                  <h2 className="tw:text-sm tw:font-semibold tw:text-text-primary">Permissions for {selectedRole.name}</h2>
+                  <span className="tw:text-xs tw:text-text-secondary">Created {formatDateTime(selectedRole.createdAt)}</span>
                 </div>
-                {permError && <div className="alert alert-danger py-2">{permError}</div>}
-                <div className="row g-3 mb-3">
+                {permError && <Alert tone="danger" className="tw:mb-3">{permError}</Alert>}
+                <div className="tw:mb-4 tw:grid tw:grid-cols-1 tw:gap-4 tw:md:grid-cols-2">
                   {permissionsByModule.map(([module, keys]) => (
-                    <div key={module} className="col-md-6">
-                      <div className="fw-semibold small mb-1">{module}</div>
+                    <div key={module}>
+                      <div className="tw:mb-1 tw:text-xs tw:font-semibold tw:uppercase tw:tracking-wide tw:text-text-secondary">{module}</div>
                       {keys.map((p) => (
-                        <div className="form-check" key={p.permissionKey}>
+                        <label key={p.permissionKey} className="tw:flex tw:items-center tw:gap-2 tw:py-0.5 tw:text-sm tw:text-text-primary">
                           <input
                             type="checkbox"
-                            className="form-check-input"
-                            id={`perm-${p.permissionKey}`}
+                            className="tw:h-4 tw:w-4 tw:accent-gold"
                             checked={checkedKeys.has(p.permissionKey)}
                             onChange={() => toggleKey(p.permissionKey)}
                           />
-                          <label className="form-check-label small" htmlFor={`perm-${p.permissionKey}`}>
-                            {p.displayName}
-                          </label>
-                        </div>
+                          {p.displayName}
+                        </label>
                       ))}
                     </div>
                   ))}
                 </div>
-                <button type="button" className="btn btn-dark btn-sm" onClick={savePermissions} disabled={permBusy}>
-                  {permBusy ? "Saving..." : "Save permissions"}
-                </button>
-              </div>
+                <PrimaryButton onClick={savePermissions} disabled={permBusy}>{permBusy ? "Saving..." : "Save permissions"}</PrimaryButton>
+              </Card>
             )}
           </div>
         </div>

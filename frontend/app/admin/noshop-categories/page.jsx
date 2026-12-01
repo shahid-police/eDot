@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { adminRequest } from "@/lib/admin/api";
+import PageHeader from "@/components/admin/ui/PageHeader";
+import Card from "@/components/admin/ui/Card";
+import FormField, { TextInput, Textarea } from "@/components/admin/ui/FormField";
+import Button, { PrimaryButton } from "@/components/admin/ui/Button";
+import Alert from "@/components/admin/ui/Alert";
+import DataTable from "@/components/admin/ui/DataTable";
+import StatusBadge from "@/components/admin/ui/StatusBadge";
+import { LoadingState, ErrorState, EmptyState } from "@/components/admin/ui/States";
 
 const EMPTY_CATEGORY = { name: "", slug: "", description: "", sortOrder: 0, isActive: true };
 
@@ -83,91 +91,77 @@ export default function AdminNoShopCategoriesPage() {
   }
 
   return (
-    <div className="row g-4">
-      <div className="col-lg-7">
-        <h1 className="h4 mb-3">No Shop categories</h1>
-        {error && <div className="alert alert-danger">{error}</div>}
-        {!categories && !error && <p>Loading...</p>}
-        {categories && (
-          <div className="table-responsive">
-            <table className="table table-sm align-middle">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Slug</th>
-                  <th className="text-end">Videos</th>
-                  <th className="text-end">Order</th>
-                  <th>Active</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {categories.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>{c.slug}</td>
-                    <td className="text-end">{c.videoCount}</td>
-                    <td className="text-end">{c.sortOrder}</td>
-                    <td>{c.isActive ? "Yes" : "No"}</td>
-                    <td className="text-end">
-                      <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => startEdit(c)}>Edit</button>
-                    </td>
+    <div>
+      <PageHeader title="No Shop categories" description="Short-form video categories shown on the storefront." />
+      <div className="tw:grid tw:grid-cols-1 tw:gap-6 tw:lg:grid-cols-5">
+        <div className="tw:lg:col-span-3">
+          {error && <ErrorState message={error} />}
+          {!categories && !error && <LoadingState />}
+          {categories && (
+            categories.length === 0 ? (
+              <EmptyState message="No categories yet." />
+            ) : (
+              <DataTable>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Slug</th>
+                    <th className="tw:text-right">Videos</th>
+                    <th className="tw:text-right">Order</th>
+                    <th>Active</th>
+                    <th />
                   </tr>
-                ))}
-                {categories.length === 0 && (
-                  <tr><td colSpan={6} className="text-muted">No categories yet.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <div className="col-lg-5">
-        <div className="d-flex align-items-center justify-content-between mb-2">
-          <h2 className="h6 mb-0">{editingId === null ? "New category" : "Edit category"}</h2>
-          {editingId !== null && (
-            <button type="button" className="btn btn-link btn-sm p-0" onClick={startCreate}>Cancel edit</button>
+                </thead>
+                <tbody>
+                  {categories.map((c) => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td>{c.slug}</td>
+                      <td className="tw:text-right">{c.videoCount}</td>
+                      <td className="tw:text-right">{c.sortOrder}</td>
+                      <td><StatusBadge status={c.isActive ? "Yes" : "No"} /></td>
+                      <td className="tw:text-right">
+                        <Button variant="secondary" onClick={() => startEdit(c)}>Edit</Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            )
           )}
         </div>
-        <form onSubmit={submit} className="vstack gap-3 border rounded p-3">
-          {formError && <div className="alert alert-danger py-2 mb-0">{formError}</div>}
-          <div>
-            <label className="form-label">Name</label>
-            <input className="form-control" value={form.name} onChange={(e) => updateName(e.target.value)} required maxLength={200} />
-          </div>
-          <div>
-            <label className="form-label">Slug</label>
-            <input
-              className="form-control"
-              value={form.slug}
-              onChange={(e) => { setSlugTouched(true); update("slug", e.target.value); }}
-              required
-              maxLength={220}
-            />
-          </div>
-          <div>
-            <label className="form-label">Description</label>
-            <textarea className="form-control" rows={2} value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={500} />
-          </div>
-          <div className="row g-2">
-            <div className="col-6">
-              <label className="form-label">Sort order</label>
-              <input type="number" className="form-control" value={form.sortOrder} onChange={(e) => update("sortOrder", e.target.value)} />
-            </div>
-            <div className="col-6 d-flex align-items-end">
-              <div className="form-check mb-2">
-                <input id="isActive" type="checkbox" className="form-check-input" checked={form.isActive} onChange={(e) => update("isActive", e.target.checked)} />
-                <label htmlFor="isActive" className="form-check-label">Active</label>
+
+        <div className="tw:lg:col-span-2">
+          <Card
+            title={editingId === null ? "New category" : "Edit category"}
+            actions={editingId !== null && <Button variant="link" onClick={startCreate}>Cancel edit</Button>}
+          >
+            <form onSubmit={submit} className="tw:flex tw:flex-col tw:gap-3">
+              {formError && <Alert tone="danger">{formError}</Alert>}
+              <FormField label="Name">
+                <TextInput value={form.name} onChange={(e) => updateName(e.target.value)} required maxLength={200} />
+              </FormField>
+              <FormField label="Slug">
+                <TextInput value={form.slug} onChange={(e) => { setSlugTouched(true); update("slug", e.target.value); }} required maxLength={220} />
+              </FormField>
+              <FormField label="Description">
+                <Textarea rows={2} value={form.description} onChange={(e) => update("description", e.target.value)} maxLength={500} />
+              </FormField>
+              <div className="tw:grid tw:grid-cols-2 tw:gap-3 tw:items-end">
+                <FormField label="Sort order">
+                  <TextInput type="number" value={form.sortOrder} onChange={(e) => update("sortOrder", e.target.value)} />
+                </FormField>
+                <label className="tw:flex tw:items-center tw:gap-2 tw:pb-1.5 tw:text-sm tw:text-text-primary">
+                  <input type="checkbox" className="tw:h-4 tw:w-4 tw:accent-gold" checked={form.isActive} onChange={(e) => update("isActive", e.target.checked)} />
+                  Active
+                </label>
               </div>
-            </div>
-          </div>
-          <div>
-            <button type="submit" className="btn btn-dark" disabled={busy}>
-              {busy ? "Saving..." : editingId === null ? "Create category" : "Save changes"}
-            </button>
-          </div>
-        </form>
+              <PrimaryButton type="submit" disabled={busy}>
+                {busy ? "Saving..." : editingId === null ? "Create category" : "Save changes"}
+              </PrimaryButton>
+            </form>
+          </Card>
+        </div>
       </div>
     </div>
   );
