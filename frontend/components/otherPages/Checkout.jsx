@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getCart } from "@/lib/api/cart";
 import { applyPromoCode, getCheckoutSummary, placeOrder, removePromoCode } from "@/lib/api/checkout";
 import { getAddresses } from "@/lib/api/customers";
+import { logout } from "@/lib/api/auth";
 import { useSession } from "@/lib/auth/session";
 import { formatPrice } from "@/lib/format/price";
 import { openModal } from "@/lib/ui/modal";
@@ -160,6 +161,17 @@ export default function Checkout() {
         <div className="row">
           <div className="col-lg-7">
             <form onSubmit={submit} className="form-checkout">
+              {session && (
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-3 mb-3">
+                  <span>
+                    Signed in as <strong>{session.customer.firstName} {session.customer.lastName}</strong>{" "}
+                    <span className="text-muted">({session.customer.email})</span>
+                  </span>
+                  <button type="button" className="tf-btn-line" onClick={() => logout()}>
+                    Not you? Sign out
+                  </button>
+                </div>
+              )}
               {!session && (
                 <>
                   {summary?.walletRewardPreview > 0 && (

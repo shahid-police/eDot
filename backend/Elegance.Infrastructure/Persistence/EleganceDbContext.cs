@@ -33,6 +33,7 @@ public class EleganceDbContext : DbContext
     public DbSet<ProductDiscount> ProductDiscounts => Set<ProductDiscount>();
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CustomerExternalLogin> CustomerExternalLogins => Set<CustomerExternalLogin>();
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Cart> Carts => Set<Cart>();

@@ -130,7 +130,7 @@ public class AuthService(EleganceDbContext dbContext, TokenService tokenService)
         }
     }
 
-    private async Task<AuthSession> IssueSessionAsync(Customer customer, CancellationToken cancellationToken)
+    public async Task<AuthSession> IssueSessionAsync(Customer customer, CancellationToken cancellationToken = default)
     {
         var refreshToken = TokenService.CreateOpaqueToken();
         var refreshExpiresAt = tokenService.RefreshTokenExpiry();

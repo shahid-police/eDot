@@ -21,3 +21,24 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.LastName).HasMaxLength(100).IsRequired();
     }
 }
+
+public class CustomerExternalLoginConfiguration : IEntityTypeConfiguration<CustomerExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<CustomerExternalLogin> builder)
+    {
+        builder.ToTable("customer_external_logins");
+        builder.HasKey(l => l.Id);
+
+        builder.Property(l => l.Provider).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.ProviderUserId).HasMaxLength(255).IsRequired();
+        builder.Property(l => l.Email).HasMaxLength(254).IsRequired();
+
+        builder.HasIndex(l => new { l.Provider, l.ProviderUserId }).IsUnique();
+        builder.HasIndex(l => l.CustomerId);
+
+        builder.HasOne(l => l.Customer)
+            .WithMany()
+            .HasForeignKey(l => l.CustomerId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

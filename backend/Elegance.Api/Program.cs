@@ -5,6 +5,8 @@ using Elegance.Infrastructure;
 using Elegance.Infrastructure.Auth;
 using Elegance.Infrastructure.Persistence;
 using Elegance.Infrastructure.Persistence.Seed;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -50,7 +52,7 @@ if (OperatingSystem.IsWindows())
 }
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+var authenticationBuilder = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
@@ -68,6 +70,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = "role",
         };
     });
+
+// Only registered when real credentials are configured (appsettings' ClientId + the
+// ClientSecret from user-secrets/appsettings.Production.json) - keeps the test host and any
+// environment without Google credentials from failing at the first request to these schemes.
+// "ExternalCookie" is a short-lived scheme used solely to carry Google's claims across the
+// redirect round-trip; it never backs a real authenticated session (see
+// Elegance.Api.Controllers.V1.ExternalAuthController).
+var googleAuthOptions = builder.Configuration.GetSection(GoogleAuthOptions.SectionName).Get<GoogleAuthOptions>() ?? new GoogleAuthOptions();
+if (googleAuthOptions.IsConfigured)
+{
+    authenticationBuilder
+        .AddCookie(ExternalAuthDefaults.SignInScheme, options =>
+        {
+            options.Cookie.Name = "elegance_external";
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+            options.SlidingExpiration = false;
+        })
+        .AddGoogle(options =>
+        {
+            options.SignInScheme = ExternalAuthDefaults.SignInScheme;
+            options.ClientId = googleAuthOptions.ClientId;
+            options.ClientSecret = googleAuthOptions.ClientSecret;
+            options.CallbackPath = "/api/v1/auth/google/callback";
+        });
+}
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddAdminPolicies();

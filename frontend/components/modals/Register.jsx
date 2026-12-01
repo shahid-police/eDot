@@ -1,9 +1,13 @@
 "use client";
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import { register } from "@/lib/api/auth";
 import { closeModal } from "@/lib/ui/modal";
+import { API_BASE_URL } from "@/lib/api/client";
 
 export default function Register() {
+  const pathname = usePathname();
+  const googleStartUrl = `${API_BASE_URL}/api/v1/auth/google/start?returnUrl=${encodeURIComponent(pathname || "/")}`;
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -114,7 +118,14 @@ export default function Register() {
               </button>
             </form>
             <div className="other-login">
-              <a href="#" className="tf-btn btn-fill-3 ic-abs w-100 fw-medium">
+              <a
+                href="#"
+                className="tf-btn btn-fill-3 ic-abs w-100 fw-medium disabled"
+                aria-disabled="true"
+                title="Coming soon"
+                onClick={(e) => e.preventDefault()}
+                style={{ opacity: 0.5, cursor: "not-allowed" }}
+              >
                 <span className="icon">
                   <svg
                     width={24}
@@ -132,9 +143,9 @@ export default function Register() {
                     />
                   </svg>
                 </span>
-                Log in with Facebook
+                Sign up with Facebook (coming soon)
               </a>
-              <a href="#" className="tf-btn style-2 ic-abs w-100 fw-medium">
+              <a href={googleStartUrl} className="tf-btn style-2 ic-abs w-100 fw-medium">
                 <span className="icon">
                   <svg
                     width={24}
@@ -171,7 +182,7 @@ export default function Register() {
                     </g>
                   </svg>
                 </span>
-                Log in with Google
+                Sign up with Google
               </a>
             </div>
           </div>
