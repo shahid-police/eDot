@@ -162,14 +162,22 @@ export default function Checkout() {
           <div className="col-lg-7">
             <form onSubmit={submit} className="form-checkout">
               {session && (
-                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded p-3 mb-3">
-                  <span>
-                    Signed in as <strong>{session.customer.firstName} {session.customer.lastName}</strong>{" "}
-                    <span className="text-muted">({session.customer.email})</span>
-                  </span>
-                  <button type="button" className="tf-btn-line" onClick={() => logout()}>
-                    Not you? Sign out
-                  </button>
+                <div className="border rounded p-3 mb-3">
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span>
+                      Signed in as <strong>{session.customer.firstName} {session.customer.lastName}</strong>{" "}
+                      <span className="text-muted">({session.customer.email})</span>
+                    </span>
+                    <button type="button" className="tf-btn-line" onClick={() => logout()}>
+                      Not you? Sign out
+                    </button>
+                  </div>
+                  {summary?.walletRewardPreview > 0 && (
+                    <div className="mt-2 pt-2 border-top small" style={{ color: "#AE873E" }}>
+                      You&apos;re just one order away from a{" "}
+                      <strong>{summary.walletRewardPercentage}% Wallet credit ({money(summary.walletRewardPreview)})</strong> on this purchase.
+                    </div>
+                  )}
                 </div>
               )}
               {!session && (
