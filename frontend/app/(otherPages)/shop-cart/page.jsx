@@ -28,21 +28,6 @@ export default function page() {
               </ul>
               <h1 className="heading fw-normal">shopping cart</h1>
             </div>
-            <div className="box-delivery">
-              <h6 className="text fw-normal text-uppercase">
-                Spend <span className="fw-medium">$100</span> more to get
-                <span className="fw-medium">Free Shipping</span>
-              </h6>
-              <div className="progress-cart tf-progress-ship">
-                <div
-                  className="value"
-                  style={{ width: "0%" }}
-                  data-progress={66}
-                >
-                  <i className="icon icon-delivery" />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { getCart, removeCartItem, updateCartItem } from "@/lib/api/cart";
 import { formatPrice } from "@/lib/format/price";
 
+// Matches the backend's default Checkout:FreeShippingThreshold (appsettings.json / CheckoutOptions.cs).
+const FREE_SHIPPING_THRESHOLD = 10000;
+
 export default function ApiShopCart() {
   const [cart, setCart] = useState(null);
   const [error, setError] = useState("");
@@ -38,10 +41,32 @@ export default function ApiShopCart() {
   };
 
   const items = cart?.items ?? [];
+  const subtotal = cart?.subtotal ?? 0;
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const freeShippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
   return (
     <section className="flat-spacing s-shop-cart each-list-prd">
       <div className="container">
+        {cart !== null && items.length > 0 && (
+          <div className="box-delivery mb-4">
+            <h6 className="text fw-normal text-uppercase">
+              {remainingForFreeShipping > 0 ? (
+                <>
+                  Spend <span className="fw-medium">{formatPrice(remainingForFreeShipping)}</span> more to get{" "}
+                  <span className="fw-medium">Free Shipping</span>
+                </>
+              ) : (
+                <span className="fw-medium">You&apos;re eligible for Free Shipping!</span>
+              )}
+            </h6>
+            <div className="progress-cart tf-progress-ship">
+              <div className="value" style={{ width: `${freeShippingProgress}%` }}>
+                <i className="icon icon-delivery" />
+              </div>
+            </div>
+          </div>
+        )}
         <div className="row">
           <div className="col-xl-8">
             <div className="left mb-xl-0">

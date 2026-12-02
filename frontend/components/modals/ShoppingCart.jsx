@@ -6,9 +6,16 @@ import ProgressBarComponent from "../common/Progressbar";
 import { useState } from "react";
 import { useServerCart } from "@/lib/cart/useServerCart";
 import { formatPrice } from "@/lib/format/price";
+// Matches the backend's default Checkout:FreeShippingThreshold (appsettings.json / CheckoutOptions.cs).
+const FREE_SHIPPING_THRESHOLD = 10000;
+
 export default function ShoppingCart() {
   const [openTool, setOpenTool] = useState(-1);
   const { cart, items, busy, change, clear } = useServerCart("shoppingCart");
+
+  const subtotal = cart?.subtotal ?? 0;
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const freeShippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
   return (
     <div
@@ -26,11 +33,17 @@ export default function ShoppingCart() {
         <div className="wrap list-file-delete">
           <div className="tf-mini-cart-threshold">
             <h6 className="text fw-normal text-uppercase">
-              Spend <span className="fw-medium">$100</span> more to get
-              <span className="fw-medium">Free Shipping</span>
+              {remainingForFreeShipping > 0 ? (
+                <>
+                  Spend <span className="fw-medium">{formatPrice(remainingForFreeShipping)}</span> more to get{" "}
+                  <span className="fw-medium">Free Shipping</span>
+                </>
+              ) : (
+                <span className="fw-medium">You&apos;re eligible for Free Shipping!</span>
+              )}
             </h6>
             <div className="tf-progress-bar tf-progress-ship">
-              <ProgressBarComponent max={75}>
+              <ProgressBarComponent max={freeShippingProgress}>
                 <i className="icon icon-delivery" />
               </ProgressBarComponent>
             </div>
