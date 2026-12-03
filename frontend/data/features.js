@@ -2,22 +2,22 @@ export const iconItems = [
   {
     iconClass: "icon-box",
     title: "Free Shipping",
-    text: "Enjoy free shipping on all orders",
+    text: "On orders above PKR 10,000",
   },
   {
     iconClass: "icon-credit-card",
-    title: "Flexible Payment",
-    text: "Pay with Multiple Credit Cards",
+    title: "QR Code Payment",
+    text: "Pay online securely using QR code",
   },
   {
     iconClass: "icon-return",
-    title: "14 - Days Return",
-    text: "Free return/exchange within 30 days",
+    title: "Return Policy",
+    text: "Free returns/exchanges in eligible cases, subject to our policy",
   },
   {
     iconClass: "icon-headphone",
     title: "Premium Support",
-    text: "Enjoy our premium support",
+    text: "Enjoy our premium customer support",
   },
 ];
 
@@ -25,25 +25,25 @@ export const iconBoxItemsV2 = [
   {
     iconClass: "icon-box",
     title: "FREE SHIPPING",
-    text: "Enjoy free shipping on all orders",
+    text: "On orders above PKR 10,000",
     wowDelay: "0s",
   },
   {
     iconClass: "icon-credit-card",
-    title: "SECURED PAYMENT",
-    text: "Secured payment",
+    title: "QR CODE PAYMENT",
+    text: "Pay online securely using QR code",
     wowDelay: "0.1s",
   },
   {
     iconClass: "icon-return",
-    title: "14 DAYS RETURN",
-    text: "Free return in 14 days",
+    title: "RETURN POLICY",
+    text: "Free returns/exchanges in eligible cases, subject to our policy",
     wowDelay: "0.2s",
   },
   {
     iconClass: "icon-headphone",
     title: "PREMIUM SUPPORT",
-    text: "Enjoy our support 24/7",
+    text: "Enjoy our premium customer support",
     wowDelay: "0.3s",
   },
 ];
