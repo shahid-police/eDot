@@ -1,5 +1,6 @@
 import Footer2 from "@/components/footers/Footer2";
 import Header2 from "@/components/headers/Header2";
+import BehindTheSuccess from "@/components/common/BehindTheSuccess";
 import Banner from "@/components/homes/home-2/Banner";
 import Blogs from "@/components/homes/home-2/Blogs";
 import Categories from "@/components/homes/home-2/Categories";
@@ -52,6 +53,9 @@ export default async function page() {
       <Header2 />
       <div className="position-relative">
         <Hero />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6 }}>
+          <BehindTheSuccess />
+        </div>
         <div
           className="container"
           style={{ position: "absolute", left: 0, right: 0, bottom: 0, transform: "translateY(50%)", zIndex: 5 }}
