@@ -32,7 +32,7 @@ export default function Checkout() {
   const [selectedAddress, setSelectedAddress] = useState(NEW_ADDRESS);
   const [address, setAddress] = useState(EMPTY_ADDRESS);
   const [email, setEmail] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("CashOnDelivery");
+  const [paymentMethod, setPaymentMethod] = useState("BankTransfer");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -313,16 +313,8 @@ export default function Checkout() {
                 ))}
 
               <h4 className="checkout-title mt-4">Payment</h4>
-              <div className="checkbox-wrap">
-                <input
-                  id="pay-cod"
-                  type="radio"
-                  name="payment"
-                  checked={paymentMethod === "CashOnDelivery"}
-                  onChange={() => setPaymentMethod("CashOnDelivery")}
-                />
-                <label htmlFor="pay-cod">Cash on delivery</label>
-              </div>
+              {/* Cash on delivery temporarily hidden - re-enable by restoring this radio and
+                  resetting the default paymentMethod state above if it's turned back on. */}
               <div className="checkbox-wrap">
                 <input
                   id="pay-bank"
