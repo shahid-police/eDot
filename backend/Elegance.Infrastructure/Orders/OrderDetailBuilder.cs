@@ -41,6 +41,7 @@ public class OrderDetailBuilder(EleganceDbContext dbContext, IEnumerable<IPaymen
             WalletCreditApplied = order.WalletCreditApplied,
             Notes = order.Notes,
             CreatedAt = order.CreatedAt,
+            DeliveryAcknowledgedAt = order.DeliveryAcknowledgedAt,
             ShippingAddress = new OrderAddressDto
             {
                 FullName = address.FullName,

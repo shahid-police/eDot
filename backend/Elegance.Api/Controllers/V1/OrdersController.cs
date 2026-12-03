@@ -37,4 +37,11 @@ public class OrdersController(ICheckoutService checkoutService) : ControllerBase
         var owner = ListOwnerResolver.Resolve(User, Request, Response, CartController.GuestCookieName, issueGuestToken: false);
         return Ok(await checkoutService.GetOrderAsync(owner, orderId, cancellationToken));
     }
+
+    [HttpPost("{orderId:long}/acknowledge-delivery")]
+    public async Task<ActionResult<OrderDetailDto>> AcknowledgeDelivery(long orderId, CancellationToken cancellationToken)
+    {
+        var owner = ListOwnerResolver.Resolve(User, Request, Response, CartController.GuestCookieName, issueGuestToken: false);
+        return Ok(await checkoutService.AcknowledgeDeliveryAsync(owner, orderId, cancellationToken));
+    }
 }

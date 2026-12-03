@@ -38,4 +38,45 @@ public static class WalletHelpers
             ?? new WalletSettings { Id = 1, UpdatedAt = DateTime.UtcNow };
 
     public static string NewTransactionReference(string prefix) => $"{prefix}-{Guid.NewGuid():N}";
+
+    // Promotes a single Pending wallet transaction (currently only ever a PurchaseRewardCredit) to
+    // Completed, applying its Amount onto the wallet's cached AvailableBalance/TotalCredited under
+    // the wallet's optimistic-concurrency Version. Shared by WalletRewardWorker (the normal
+    // Delivered+ReturnWindowDays path) and CheckoutService.AcknowledgeDeliveryAsync (the customer's
+    // own early-release confirmation), so both paths apply the exact same concurrency-safe credit
+    // logic instead of each re-implementing it.
+    public static async Task PromotePendingTransactionAsync(
+        EleganceDbContext dbContext, long transactionId, long walletId, decimal amount, DateTime now, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var wallet = await dbContext.CustomerWallets.FirstOrDefaultAsync(w => w.Id == walletId, cancellationToken);
+            var transaction = await dbContext.CustomerWalletTransactions.FirstOrDefaultAsync(t => t.Id == transactionId, cancellationToken);
+            if (wallet is null || transaction is null || transaction.Status != WalletTransactionStatus.Pending)
+            {
+                return;
+            }
+
+            var before = wallet.AvailableBalance;
+            var after = before + amount;
+            wallet.AvailableBalance = after;
+            wallet.TotalCredited += amount;
+            wallet.Version++;
+            wallet.UpdatedAt = now;
+
+            transaction.Status = WalletTransactionStatus.Completed;
+            transaction.BalanceBefore = before;
+            transaction.BalanceAfter = after;
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt == 0)
+            {
+                dbContext.ChangeTracker.Clear();
+            }
+        }
+    }
 }

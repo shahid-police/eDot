@@ -86,41 +86,7 @@ public class WalletRewardWorker(
                 continue;
             }
 
-            await CreditOneAsync(dbContext, candidate.Id, candidate.WalletId, candidate.Amount, now, cancellationToken);
-        }
-    }
-
-    private static async Task CreditOneAsync(EleganceDbContext dbContext, long transactionId, long walletId, decimal amount, DateTime now, CancellationToken cancellationToken)
-    {
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            var wallet = await dbContext.CustomerWallets.FirstOrDefaultAsync(w => w.Id == walletId, cancellationToken);
-            var transaction = await dbContext.CustomerWalletTransactions.FirstOrDefaultAsync(t => t.Id == transactionId, cancellationToken);
-            if (wallet is null || transaction is null || transaction.Status != WalletTransactionStatus.Pending)
-            {
-                return;
-            }
-
-            var before = wallet.AvailableBalance;
-            var after = before + amount;
-            wallet.AvailableBalance = after;
-            wallet.TotalCredited += amount;
-            wallet.Version++;
-            wallet.UpdatedAt = now;
-
-            transaction.Status = WalletTransactionStatus.Completed;
-            transaction.BalanceBefore = before;
-            transaction.BalanceAfter = after;
-
-            try
-            {
-                await dbContext.SaveChangesAsync(cancellationToken);
-                return;
-            }
-            catch (DbUpdateConcurrencyException) when (attempt == 0)
-            {
-                dbContext.ChangeTracker.Clear();
-            }
+            await WalletHelpers.PromotePendingTransactionAsync(dbContext, candidate.Id, candidate.WalletId, candidate.Amount, now, cancellationToken);
         }
     }
 }

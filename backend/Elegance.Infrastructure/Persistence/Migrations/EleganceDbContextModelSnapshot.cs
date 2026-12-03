@@ -1749,6 +1749,9 @@ namespace Elegance.Infrastructure.Persistence.Migrations
                     b.Property<long?>("CustomerId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("DeliveryAcknowledgedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)

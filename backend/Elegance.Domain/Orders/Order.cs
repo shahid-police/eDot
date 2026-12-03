@@ -63,6 +63,12 @@ public class Order
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public string? Notes { get; set; }
 
+    // Set when the customer explicitly confirms they received this order (Delivered only, once).
+    // Doing so immediately promotes this order's pending wallet reward (if any) to spendable,
+    // bypassing the normal ReturnWindowDays wait - the customer's own confirmation is treated as
+    // an early-release trigger for that specific order.
+    public DateTime? DeliveryAcknowledgedAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

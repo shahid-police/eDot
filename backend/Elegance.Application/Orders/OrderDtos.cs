@@ -31,6 +31,7 @@ public class OrderDetailDto
     public required decimal WalletCreditApplied { get; init; }
     public string? Notes { get; init; }
     public required DateTime CreatedAt { get; init; }
+    public DateTime? DeliveryAcknowledgedAt { get; init; }
     public required OrderAddressDto ShippingAddress { get; init; }
     public required IReadOnlyList<OrderItemDto> Items { get; init; }
     public required IReadOnlyList<OrderPaymentDto> Payments { get; init; }

@@ -504,6 +504,42 @@ public class CheckoutService(
         return await BuildDetailAsync(id, cancellationToken);
     }
 
+    public async Task<OrderDetailDto> AcknowledgeDeliveryAsync(ListOwner owner, long orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await OwnedOrders(owner).FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken)
+            ?? throw new ApplicationFailure(FailureKind.NotFound, "The requested order was not found.");
+
+        if (order.Status != OrderStatus.Delivered)
+        {
+            throw new ApplicationFailure(FailureKind.Validation, "Only delivered orders can be confirmed received.");
+        }
+
+        // Idempotent: a repeat click (double-submit, retry) just returns the already-acknowledged
+        // order without re-crediting the wallet a second time.
+        if (order.DeliveryAcknowledgedAt is null)
+        {
+            var now = DateTime.UtcNow;
+            order.DeliveryAcknowledgedAt = now;
+
+            var pendingReward = await dbContext.CustomerWalletTransactions
+                .FirstOrDefaultAsync(t => t.RelatedOrderId == orderId
+                    && t.TransactionType == WalletTransactionType.PurchaseRewardCredit
+                    && t.Status == WalletTransactionStatus.Pending, cancellationToken);
+
+            // Saved before the wallet promotion below, since that call may clear the change
+            // tracker on a concurrency retry - the acknowledgment itself must not be lost if so.
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            if (pendingReward is not null)
+            {
+                await WalletHelpers.PromotePendingTransactionAsync(
+                    dbContext, pendingReward.Id, pendingReward.WalletId, pendingReward.Amount, now, cancellationToken);
+            }
+        }
+
+        return await BuildDetailAsync(orderId, cancellationToken);
+    }
+
     public async Task AdoptGuestOrdersAsync(long customerId, string guestToken, CancellationToken cancellationToken = default)
     {
         var hash = TokenService.HashToken(guestToken);

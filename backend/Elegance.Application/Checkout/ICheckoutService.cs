@@ -12,5 +12,6 @@ public interface ICheckoutService
     Task<IReadOnlyList<OrderSummaryDto>> GetOrdersAsync(ListOwner owner, CancellationToken cancellationToken = default);
     Task<OrderDetailDto> GetOrderAsync(ListOwner owner, long orderId, CancellationToken cancellationToken = default);
     Task<OrderDetailDto> GetOrderByNumberAsync(ListOwner owner, string orderNumber, CancellationToken cancellationToken = default);
+    Task<OrderDetailDto> AcknowledgeDeliveryAsync(ListOwner owner, long orderId, CancellationToken cancellationToken = default);
     Task AdoptGuestOrdersAsync(long customerId, string guestToken, CancellationToken cancellationToken = default);
 }
