@@ -411,8 +411,13 @@ export default function Checkout() {
                     </label>
                   </div>
                   {useWallet && (
-                    <fieldset className="tf-field mt-2">
+                    <div className="mt-2">
+                      <div className="d-flex justify-content-between align-items-baseline mb-1">
+                        <label htmlFor="wallet-amount" className="text-caption">Amount to redeem</label>
+                        <span className="text-caption">Max {money(maxRedeemable)}</span>
+                      </div>
                       <input
+                        id="wallet-amount"
                         className="tf-input"
                         type="number"
                         min={0}
@@ -421,8 +426,7 @@ export default function Checkout() {
                         value={walletAmount}
                         onChange={(e) => setWalletAmount(e.target.value)}
                       />
-                      <label className="tf-lable">Amount to redeem (max {money(maxRedeemable)})</label>
-                    </fieldset>
+                    </div>
                   )}
                 </div>
               )}
