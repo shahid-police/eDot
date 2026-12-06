@@ -52,6 +52,16 @@ export default function Header2({ parentClass = "tf-header style-2", transparent
                     </span>
                   </Link>
                 </li>
+                <li className="br-line d-none d-xl-flex" />
+                <li className="d-inline-flex">
+                  <Link
+                    href="/goldsilver"
+                    className="nav-icon-item text-primary link"
+                    title="Gold & Silver"
+                  >
+                    <i className="icon icon-diamond" />
+                  </Link>
+                </li>
               </ul>
             </div>
             {/* Hidden below xl (phone and tablet both) - the decorative logo image only shows
