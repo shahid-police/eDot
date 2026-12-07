@@ -47,7 +47,7 @@ export default function GoldSilverFooter() {
               </span>
               <span className="logo-sub">by Empress.pk</span>
             </span>
-            <p className="footer-tagline">&ldquo;The Nature Holds Its Authority Ever&rdquo;</p>
+            <p className="footer-tagline">The Nature Holds Its Authority Ever</p>
           </div>
           <div className="footer-col">
             <h4 className="footer-title">Get in Touch</h4>

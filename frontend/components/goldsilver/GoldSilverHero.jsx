@@ -81,9 +81,9 @@ export default function GoldSilverHero() {
         <div className="hero-grid">
           <div className="hero-content">
             <h1 className="hero-title tagline">
-              &ldquo;The Nature Holds Its
+              The Nature Holds Its
               <br />
-              <span className="gold">Authority</span> Ever&rdquo;
+              <span className="gold">Authority</span> Ever
             </h1>
             <p className="hero-desc">
               Exquisite Gold &amp; Silver Jewellery, inspired by international craftsmanship from

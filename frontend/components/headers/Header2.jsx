@@ -44,22 +44,10 @@ export default function Header2({ parentClass = "tf-header style-2", transparent
                 <li className="br-line d-none d-xl-flex" />
                 <li className="d-inline-flex">
                   <Link
-                    href="/no-shop"
+                    href={`/wishlist`}
                     className="nav-icon-item text-primary link"
                   >
-                    <span className="icon-crossed">
-                      <i className="icon icon-shop-cart" />
-                    </span>
-                  </Link>
-                </li>
-                <li className="br-line d-none d-xl-flex" />
-                <li className="d-inline-flex">
-                  <Link
-                    href="/goldsilver"
-                    className="nav-icon-item text-primary link"
-                    title="Gold & Silver"
-                  >
-                    <i className="icon icon-diamond" />
+                    <i className="icon icon-hearth" />
                   </Link>
                 </li>
               </ul>
@@ -110,15 +98,6 @@ export default function Header2({ parentClass = "tf-header style-2", transparent
               <ul className="nav-icon">
                 <li className="d-inline-flex">
                   <AccountMenuIcon />
-                </li>
-                <li className="br-line d-none d-xl-flex" />
-                <li className="d-none d-md-inline-flex">
-                  <Link
-                    href={`/wishlist`}
-                    className="nav-icon-item text-primary link"
-                  >
-                    <i className="icon icon-hearth" />
-                  </Link>
                 </li>
                 <li className="br-line d-none d-xl-flex" />
                 <li className="d-inline-flex">

@@ -14,13 +14,12 @@ export default function Toolbar() {
         </Link>
       </div>
       <div className="toolbar-item">
-        <Link href={`/no-shop`}>
+        <Link href={`/wishlist`}>
           <span className="toolbar-icon">
-            <span className="icon-crossed">
-              <i className="icon icon-shop-cart" />
-            </span>
+            <i className="icon icon-hearth-3" />
+            <span className="toolbar-count">0</span>
           </span>
-          <span className="toolbar-label">No Shop</span>
+          <span className="toolbar-label">Wishlist</span>
         </Link>
       </div>
       <div className="toolbar-item toolbar-item-logo">
@@ -34,15 +33,6 @@ export default function Toolbar() {
               style={{ width: "62px", height: "auto" }}
             />
           </span>
-        </Link>
-      </div>
-      <div className="toolbar-item">
-        <Link href={`/wishlist`}>
-          <span className="toolbar-icon">
-            <i className="icon icon-hearth-3" />
-            <span className="toolbar-count">0</span>
-          </span>
-          <span className="toolbar-label">Wishlist</span>
         </Link>
       </div>
       <div className="toolbar-item">
