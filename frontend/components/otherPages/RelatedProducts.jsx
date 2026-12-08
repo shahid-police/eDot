@@ -6,7 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import QuickView from "../common/QuickView";
 import { Navigation, Pagination } from "swiper/modules";
-export default function RelatedProducts() {
+import { formatPrice } from "@/lib/format/price";
+export default function RelatedProducts({ products }) {
+  const source = products?.length ? products : products14;
   return (
     <section className="flat-spacing pt-0">
       <div className="container">
@@ -49,12 +51,12 @@ export default function RelatedProducts() {
             nextEl: ".snbn42",
           }}
         >
-          {products14.map((product, index) => (
-            <SwiperSlide className="swiper-slide" key={index}>
+          {source.map((product) => (
+            <SwiperSlide className="swiper-slide" key={product.id}>
               <div className="card_product--V01">
                 <div className="card_product-wrapper">
                   <Link
-                    href={`/product-default/${product.id}`}
+                    href={`/product-default/${product.slug ?? product.id}`}
                     className="product-img"
                   >
                     <Image
@@ -80,24 +82,18 @@ export default function RelatedProducts() {
                 </div>
                 <div className="card_product-info">
                   <Link
-                    href={`/product-default/${product.id}`}
+                    href={`/product-default/${product.slug ?? product.id}`}
                     className="name-product h5 fw-normal link text-line-clamp-2"
                   >
                     {product.title}
                   </Link>
                   <div className="price-wrap">
                     <span className="price-new h5">
-                      $
-                      {product.price.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                      })}
+                      {formatPrice(product.price)}
                     </span>
                     {product.oldPrice && (
                       <span className="price-old fw-normal">
-                        $
-                        {product.oldPrice.toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                        })}
+                        {formatPrice(product.oldPrice)}
                       </span>
                     )}
                   </div>

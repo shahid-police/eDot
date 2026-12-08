@@ -106,13 +106,27 @@ export const testimonials2 = [
 export const testimonialsV05 = [
   {
     title: "HAPPY CUSTOMERS",
-    text: `"I’ve never felt more confident in my wardrobe! Every piece I’ve bought from here is high-quality, trendy, and fits perfectly. The entire shopping experience has been seamless from start to finish. Thank you for making fashion so easy!"`,
-    author: "Vincent P",
+    text: `"I had a very good shopping experience at empress.pk. The website is easy to use, the jewellery designs are beautiful, and the overall presentation is impressive. I would love to see more new designs and regular updates."`,
+    author: "Amjad",
   },
   {
     title: "HAPPY CUSTOMERS",
-    text: `"I’ve never felt more confident in my wardrobe! Every piece I’ve bought from here is high-quality, trendy, and fits perfectly. The entire shopping experience has been seamless from start to finish. Thank you for making fashion so easy!"`,
-    author: "Vincent P",
+    text: `"My experience with empress.pk was really nice. The product collection is attractive, and browsing the website is simple and smooth. It would be even better to have more product pictures and detailed descriptions."`,
+    author: "Nafees",
   },
-  // Add more testimonial entries as needed
+  {
+    title: "HAPPY CUSTOMERS",
+    text: `"I enjoyed exploring empress.pk. The website looks professional, and the jewellery collection offers some lovely choices. I suggest adding more customer reviews and ratings to help buyers make better decisions."`,
+    author: "Saifullah",
+  },
+  {
+    title: "HAPPY CUSTOMERS",
+    text: `"I had a pleasant shopping experience at empress.pk. The designs are elegant, the website looks beautiful, and finding products is easy. I would appreciate more details about product quality, material and available sizes."`,
+    author: "Tahmina",
+  },
+  {
+    title: "HAPPY CUSTOMERS",
+    text: `"empress.pk offers a lovely collection with a modern and attractive website design. I really liked the overall shopping experience. Adding more special offers, new arrivals and WhatsApp support would make it even better."`,
+    author: "Sania",
+  },
 ];

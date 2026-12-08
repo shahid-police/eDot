@@ -4,12 +4,28 @@ import Header2 from "@/components/headers/Header2";
 import RelatedProducts from "@/components/otherPages/RelatedProducts";
 import ApiShopCart from "@/components/otherPages/ApiShopCart";
 import React from "react";
+import { getProducts, toTemplateCardProduct } from "@/lib/api/products";
 
 export const metadata = {
   title: "Shop Cart || E.",
   description: "The Choice of Elegant Women, Every Day",
 };
-export default function page() {
+
+async function loadRandomProducts() {
+  try {
+    const result = await getProducts({ pageSize: 20 });
+    return result.items
+      .filter((item) => item.inStock)
+      .map(toTemplateCardProduct)
+      .sort(() => Math.random() - 0.5);
+  } catch (error) {
+    console.error("Product API unavailable, rendering template data:", error);
+    return undefined;
+  }
+}
+
+export default async function page() {
+  const relatedProducts = await loadRandomProducts();
   return (
     <>
       <Header2 parentClass="tf-header style-2" />
@@ -32,7 +48,7 @@ export default function page() {
         </div>
       </section>
       <ApiShopCart />
-      <RelatedProducts />
+      <RelatedProducts products={relatedProducts} />
       <Footer2 />
     </>
   );
