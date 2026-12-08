@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 const SERVICES = [
   {
     title: "Buy Gold Jewellery",
@@ -41,6 +45,41 @@ const SERVICES = [
 ];
 
 export default function GoldSilverServices() {
+  const gridRef = useRef(null);
+
+  // On mobile there's no real hover - instead, treat whichever card is scrolled to the
+  // center of the viewport as "active" so the same highlight effect still happens as the
+  // user scrolls up/down. On desktop, where a whole row enters the center band at once,
+  // each card is staggered by its index so they light up one by one instead of together.
+  useEffect(() => {
+    const cards = Array.from(gridRef.current?.querySelectorAll(".service-card") ?? []);
+    if (!cards.length) return;
+
+    const timeouts = new Map();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const card = entry.target;
+          const index = cards.indexOf(card);
+          clearTimeout(timeouts.get(card));
+          const delay = entry.isIntersecting ? index * 350 : 0;
+          timeouts.set(
+            card,
+            setTimeout(() => card.classList.toggle("is-active", entry.isIntersecting), delay)
+          );
+        });
+      },
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 }
+    );
+
+    cards.forEach((card) => observer.observe(card));
+    return () => {
+      observer.disconnect();
+      timeouts.forEach((id) => clearTimeout(id));
+    };
+  }, []);
+
   return (
     <section className="services" id="gs-services">
       <div className="container">
@@ -48,7 +87,7 @@ export default function GoldSilverServices() {
           <div className="section-label">Our Services</div>
           <h2 className="section-title">A Complete Precious Jewellery Experience</h2>
         </div>
-        <div className="services-grid">
+        <div className="services-grid" ref={gridRef}>
           {SERVICES.map((service) => (
             <div key={service.title} className="service-card">
               <div className="service-icon">{service.icon}</div>

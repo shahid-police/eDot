@@ -805,7 +805,7 @@ body.gs-menu-open {
 	background: var(--bg-dark);
 	border: 1px solid var(--border-color);
 	text-align: center;
-	transition: all 0.4s ease;
+	transition: all 0.7s ease;
 	position: relative;
 	overflow: hidden;
 }
@@ -819,7 +819,7 @@ body.gs-menu-open {
 	height: 2px;
 	background: var(--gold-primary);
 	transform: scaleX(0);
-	transition: transform 0.4s ease;
+	transition: transform 0.7s ease;
 }
 
 .gold-silver-root .service-card:hover {
@@ -842,10 +842,26 @@ body.gs-menu-open {
 	border: 1px solid var(--gold-dark);
 	color: var(--gold-light);
 	font-size: 24px;
-	transition: all 0.4s ease;
+	transition: all 0.7s ease;
 }
 
 .gold-silver-root .service-card:hover .service-icon {
+	background: var(--gold-primary);
+	color: var(--bg-dark);
+	border-color: var(--gold-primary);
+}
+
+.gold-silver-root .service-card.is-active {
+	transform: translateY(-8px);
+	border-color: var(--gold-dark);
+	background: var(--bg-card-hover);
+}
+
+.gold-silver-root .service-card.is-active::before {
+	transform: scaleX(1);
+}
+
+.gold-silver-root .service-card.is-active .service-icon {
 	background: var(--gold-primary);
 	color: var(--bg-dark);
 	border-color: var(--gold-primary);
@@ -1284,15 +1300,18 @@ body.gs-menu-open {
 /* Footer */
 .gold-silver-root .footer {
 	background: var(--bg-dark);
-	padding: 80px 0 40px;
+	padding: 20px 0 10px;
 	border-top: 1px solid var(--border-color);
 }
 
 .gold-silver-root .footer-grid {
-	display: grid;
-	grid-template-columns: 2fr 1fr 1fr 1fr;
-	gap: 60px;
-	margin-bottom: 60px;
+	display: flex;
+	justify-content: center;
+	margin-bottom: 30px;
+}
+
+.gold-silver-root .footer-brand {
+	text-align: center;
 }
 
 .gold-silver-root .footer-brand .logo {
@@ -1304,112 +1323,20 @@ body.gs-menu-open {
 	color: var(--text-secondary);
 	line-height: 1.8;
 	max-width: 360px;
+	margin-left: auto;
+	margin-right: auto;
 }
 
 .gold-silver-root .footer-tagline {
 	font-family: 'Cormorant Garamond', serif;
 	font-style: italic;
-	font-size: 15px;
+	font-size: 12px;
 	color: var(--gold-light);
 	margin-top: 16px;
 }
 
-.gold-silver-root .footer-contact-list {
-	list-style: none;
-}
-
-.gold-silver-root .footer-contact-item {
-	display: flex;
-	align-items: flex-start;
-	gap: 14px;
-	margin-bottom: 20px;
-}
-
-.gold-silver-root .footer-contact-icon {
-	flex-shrink: 0;
-	width: 30px;
-	height: 30px;
-	border: 1px solid var(--gold-dark);
-	color: var(--gold-light);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.gold-silver-root .footer-contact-text {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.gold-silver-root .footer-contact-label {
-	font-size: 12px;
-	color: var(--text-muted);
-}
-
-.gold-silver-root .footer-contact-value {
-	font-size: 14px;
-	color: var(--text-secondary);
-}
-
-.gold-silver-root .footer-contact-value.is-link {
-	cursor: pointer;
-	transition: color 0.3s ease;
-}
-
-.gold-silver-root .footer-contact-value.is-link:hover {
-	color: var(--gold-light);
-}
-
-.gold-silver-root .footer-title {
-	font-family: 'Cormorant Garamond', serif;
-	font-size: 18px;
-	color: var(--text-primary);
-	margin-bottom: 24px;
-}
-
-.gold-silver-root .footer-links {
-	list-style: none;
-}
-
-.gold-silver-root .footer-links li {
-	margin-bottom: 12px;
-}
-
-.gold-silver-root .footer-links a {
-	font-size: 14px;
-	color: var(--text-secondary);
-	transition: all 0.3s ease;
-	cursor: pointer;
-}
-
-.gold-silver-root .footer-links a:hover {
-	color: var(--gold-light);
-	padding-left: 8px;
-}
-
-.gold-silver-root .footer-bottom {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding-top: 40px;
-	border-top: 1px solid var(--border-color);
-	flex-wrap: wrap;
-	gap: 16px;
-}
-
-.gold-silver-root .footer-copy {
-	font-size: 13px;
-	color: var(--text-muted);
-}
 
 /* Responsive */
-@media (max-width: 1200px) {
-	.gold-silver-root .footer-grid {
-		grid-template-columns: repeat(2, 1fr);
-	}
-}
-
 /* Nav text (logo + 7 links + the WhatsApp pill) needs more room than the hero/why-grid
    breakpoint below - switched to the mobile drawer earlier so it never wraps or overlaps. */
 @media (max-width: 1360px) {
@@ -1456,17 +1383,6 @@ body.gs-menu-open {
 	.gold-silver-root .hero-stats {
 		grid-template-columns: 1fr;
 		gap: 20px;
-	}
-
-	.gold-silver-root .footer-grid {
-		grid-template-columns: 1fr;
-		gap: 40px;
-	}
-
-	.gold-silver-root .footer-bottom {
-		flex-direction: column;
-		gap: 20px;
-		text-align: center;
 	}
 
 	.gold-silver-root .hero-actions,
